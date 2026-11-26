@@ -1,7 +1,45 @@
 import type { NextConfig } from "next";
+import fs from "node:fs";
+import path from "node:path";
+
+const PLACEHOLDERS = new Set([
+  "https://your-project.supabase.co",
+  "your-publishable-key",
+  "server-only-service-role-key",
+]);
+
+for (const key of [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+]) {
+  if (process.env[key] && PLACEHOLDERS.has(process.env[key] as string)) {
+    delete process.env[key];
+  }
+}
+
+const envLocalPath = path.join(process.cwd(), ".env.local");
+if (fs.existsSync(envLocalPath)) {
+  for (const line of fs.readFileSync(envLocalPath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const val = trimmed.slice(eqIdx + 1).trim();
+    if (val && !process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["*.us-east1.run.app"],
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+  },
   experimental: { typedEnv: true, serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [{ source: "/(.*)", headers: [

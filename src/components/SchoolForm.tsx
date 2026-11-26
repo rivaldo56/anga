@@ -22,9 +22,9 @@ const textAreas = [
 ] as const;
 
 const fonts = [
-  ["Inter", "Inter, Arial, sans-serif"], ["Poppins", "Poppins, 'Trebuchet MS', sans-serif"], ["Montserrat", "Montserrat, 'Arial Black', sans-serif"],
-  ["Nunito Sans", "'Nunito Sans', Verdana, sans-serif"], ["Merriweather", "Merriweather, Georgia, serif"], ["Playfair Display", "'Playfair Display', 'Times New Roman', serif"],
-  ["Source Sans 3", "'Source Sans 3', Tahoma, sans-serif"], ["Atkinson Hyperlegible", "'Atkinson Hyperlegible', Verdana, sans-serif"],
+  ["Inter", "Inter, Arial, sans-serif"], ["Poppins", 'Poppins, "Trebuchet MS", sans-serif'], ["Montserrat", 'Montserrat, "Arial Black", sans-serif'],
+  ["Nunito Sans", '"Nunito Sans", Verdana, sans-serif'], ["Merriweather", "Merriweather, Georgia, serif"], ["Playfair Display", '"Playfair Display", "Times New Roman", serif'],
+  ["Source Sans 3", '"Source Sans 3", Tahoma, sans-serif'], ["Atkinson Hyperlegible", '"Atkinson Hyperlegible", Verdana, sans-serif'],
 ] as const;
 
 function componentToHex(value: number) { return Math.round(value).toString(16).padStart(2, "0"); }
@@ -57,13 +57,13 @@ function extractLogoColours(file: File): Promise<[string, string]> {
   });
 }
 
-export type SchoolFormInitial = Partial<Record<keyof typeof brandAnswers | "name" | "slug" | "location" | "contactEmail" | "contactPhone" | "websiteUrl" | "curriculum" | "ageGroups" | "primaryColour" | "secondaryColour" | "typography", string>>;
+export type SchoolFormInitial = Partial<Record<keyof typeof brandAnswers | "name" | "slug" | "location" | "contactEmail" | "contactPhone" | "websiteUrl" | "curriculum" | "ageGroups" | "primaryColour" | "secondaryColour" | "typography" | "logoPreviewUrl", string>>;
 
 export function SchoolForm({ error, schoolId, initial = {} }: { error?: string; schoolId?: string; initial?: SchoolFormInitial }) {
   const [primary, setPrimary] = useState(initial.primaryColour || "#0d3b2e");
   const [secondary, setSecondary] = useState(initial.secondaryColour || "#f2b544");
   const [font, setFont] = useState(initial.typography || "Poppins");
-  const [preview, setPreview] = useState<string>();
+  const [preview, setPreview] = useState<string | undefined>(initial.logoPreviewUrl);
   const previousPreview = useRef<string | undefined>(undefined);
   async function onLogo(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
@@ -77,10 +77,10 @@ export function SchoolForm({ error, schoolId, initial = {} }: { error?: string; 
     <section className="card"><h2>Identity</h2><div className="form-grid">
       <label>School name<input name="name" required minLength={2} defaultValue={initial.name || "Anga Academy"} /></label>
       <label>URL slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" defaultValue={initial.slug || "anga-academy"} /></label>
-      <label className="logo-upload">{schoolId ? "Replace logo" : "Upload logo"} <span className="field-help">PNG, JPEG or WebP, up to 5 MB. Suggested colours are extracted automatically.</span><input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogo} />{preview && <span className="logo-preview" role="img" aria-label="Selected school logo preview" style={{ backgroundImage: `url(${preview})` }} />}</label>
+      <label className="logo-upload">{schoolId ? "Replace logo" : "Upload logo"} <span className="field-help">PNG, JPEG or WebP, up to 5 MB. Suggested colours are extracted automatically.</span><input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogo} />{preview && <span className="logo-preview" role="img" aria-label="Selected school logo preview" style={{ backgroundImage: `url("${preview}")` }} />}</label>
       <label>Typography preference<select name="typography" value={font} onChange={(event) => setFont(event.target.value)}>{fonts.map(([name, stack]) => <option key={name} value={name} style={{ fontFamily: stack }}>{name} — The quick brown fox</option>)}</select><span className="font-preview" style={{ fontFamily: fontStack }}>Anga Academy — Learn. Explore. Rise.</span></label>
-      <label>Primary colour<div className="colour-field"><input name="primaryColour" type="color" value={primary} onChange={(event) => setPrimary(event.target.value)} /><output>{primary.toUpperCase()}</output></div></label>
-      <label>Secondary colour<div className="colour-field"><input name="secondaryColour" type="color" value={secondary} onChange={(event) => setSecondary(event.target.value)} /><output>{secondary.toUpperCase()}</output></div></label>
+      <label>Primary colour<span className="colour-field"><input name="primaryColour" type="color" value={primary} onChange={(event) => setPrimary(event.target.value)} /><output>{primary.toUpperCase()}</output></span></label>
+      <label>Secondary colour<span className="colour-field"><input name="secondaryColour" type="color" value={secondary} onChange={(event) => setSecondary(event.target.value)} /><output>{secondary.toUpperCase()}</output></span></label>
     </div></section>
     <section className="card"><h2>Contact and education</h2><div className="form-grid"><label>Location<input name="location" placeholder="e.g. Nairobi, Kenya" defaultValue={initial.location} /></label><label>Contact email<input name="contactEmail" type="email" defaultValue={initial.contactEmail} /></label><label>Contact phone<input name="contactPhone" defaultValue={initial.contactPhone} /></label><label>Website<input name="websiteUrl" type="url" defaultValue={initial.websiteUrl} /></label><label>Curriculum<input name="curriculum" defaultValue={initial.curriculum || "Kenya CBC enriched with project-based STEAM learning"} /></label><label>Classes and age groups<input name="ageGroups" defaultValue={initial.ageGroups || "Early years and primary learners, approximately ages 3–13"} /></label></div></section>
     <section className="card"><h2>Brand DNA</h2><p className="muted">These answers are editable. Keep only claims the school can verify.</p><div className="form-grid">{textAreas.map(([name, label]) => <label key={name}>{label}<textarea name={name} defaultValue={initial[name] || brandAnswers[name]} required={name === "communicationTone" || name === "targetParentDemographic"} /></label>)}</div></section>

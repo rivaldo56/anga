@@ -6,6 +6,10 @@ import { createMockSupabaseClient } from "./mock";
 
 export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const proto = request.headers.get("x-forwarded-proto") ?? "";
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  const isHttps = proto.includes("https") || request.nextUrl.protocol === "https:" || host.endsWith(".run.app");
+
   const supabase: SupabaseClient = isSupabaseConfigured()
     ? (() => {
         const { url, publishableKey } = getSupabaseConfig();
@@ -15,7 +19,12 @@ export async function refreshSession(request: NextRequest) {
             setAll: (items) => {
               items.forEach(({ name, value }) => request.cookies.set(name, value));
               response = NextResponse.next({ request });
-              items.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+              items.forEach(({ name, value, options }) =>
+                response.cookies.set(name, value, {
+                  ...options,
+                  ...(isHttps ? { sameSite: "none" as const, secure: true, partitioned: true } : {}),
+                }),
+              );
             },
           },
         });
@@ -25,7 +34,10 @@ export async function refreshSession(request: NextRequest) {
         set: (name, value, options) => {
           request.cookies.set(name, value);
           response = NextResponse.next({ request });
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, {
+            ...options,
+            ...(isHttps ? { sameSite: "none" as const, secure: true, partitioned: true } : {}),
+          });
         },
         remove: (name) => {
           request.cookies.delete(name);
@@ -34,9 +46,26 @@ export async function refreshSession(request: NextRequest) {
         },
       }) as unknown as SupabaseClient);
 
-  const { data } = await supabase.auth.getUser();
-  const isPublic = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/auth");
-  if (!data.user && !isPublic) return NextResponse.redirect(new URL("/login", request.url));
-  if (data.user && request.nextUrl.pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
+  const { data, error } = await supabase.auth.getUser();
+  let user = data.user;
+  if (!user && error && error.status === 0) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    user = sessionData.session?.user ?? null;
+  }
+
+  const pathname = request.nextUrl.pathname;
+  const isPublic = pathname.startsWith("/login") || pathname.startsWith("/auth");
+  if (!user && !isPublic) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    return NextResponse.redirect(loginUrl);
+  }
+  if (user && pathname === "/login") {
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = "/";
+    homeUrl.search = "";
+    return NextResponse.redirect(homeUrl);
+  }
   return response;
 }

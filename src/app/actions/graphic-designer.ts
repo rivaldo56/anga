@@ -12,6 +12,7 @@ import { createBuiltInDesignPlan } from "@/lib/graphic-designer/local-plan";
 import { canvasDocumentSchema, type CanvasDocument } from "@/lib/graphic-designer/canvas";
 import { GRAPHIC_DESIGN_TEMPLATES } from "@/lib/graphic-designer/templates";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseAdminConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { canUpdateSchool, type SchoolRole } from "@/lib/authz/schools";
 
@@ -83,6 +84,9 @@ export async function requestGraphicDesignPlan(formData: FormData) {
   const projectId = projectIdSchema.parse(formData.get("projectId"));
   const { user, project } = await managerProjectContext(projectId);
   if (project.status !== "draft") projectMessage(projectId, "error", "This project is not ready for a new plan");
+  if (!isSupabaseAdminConfigured()) {
+    projectMessage(projectId, "error", "Server-side Supabase administration is not configured. Add SUPABASE_SERVICE_ROLE_KEY to .env.local and restart the server.");
+  }
   try {
     if (project.generation_mode === "builtin") {
       const plan = createBuiltInDesignPlan({ title: project.title, deliverable: project.deliverable, copyText: project.copy_text });
@@ -104,8 +108,9 @@ export async function requestGraphicDesignPlan(formData: FormData) {
     revalidatePath(`/graphic-designer/${projectId}`);
     projectMessage(projectId, "notice", "The provider is preparing a plan. Check again shortly.");
   } catch (error) {
-    console.error("Graphic design planning failed", { projectId, error: error instanceof Error ? error.name : "unknown" });
-    projectMessage(projectId, "error", "Planning could not start. Check the server provider configuration and try again.");
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    console.error("Graphic design planning failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
+    projectMessage(projectId, "error", "Planning could not start. Check the server configuration and try again.");
   }
 }
 
@@ -191,6 +196,72 @@ export async function saveGraphicDesignCanvas(projectIdInput: string, stateInput
   revalidatePath(`/graphic-designer/${projectId}`);
 }
 
+const referencePhotoExtensions: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+export async function uploadGraphicCanvasPhoto(
+  projectIdInput: string,
+  formData: FormData,
+): Promise<{ id: string; src: string; alt: string }> {
+  const projectId = projectIdSchema.parse(projectIdInput);
+  const { supabase, user, project } = await managerProjectContext(projectId);
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024) {
+    throw new Error("Upload a PNG, JPEG, or WebP photo under 5 MB");
+  }
+  const extension = referencePhotoExtensions[file.type];
+  if (!extension) {
+    throw new Error("Use a PNG, JPEG, or WebP image file");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const dimensions = imageDimensions(bytes, file.type);
+  const safeName = file.name.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || `campus-photo.${extension}`;
+  const label = safeName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "School photo";
+  const storagePath = `${project.school_id}/designs/references/${projectId}/${crypto.randomUUID()}.${extension}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("school-assets")
+    .upload(storagePath, bytes, { contentType: file.type, upsert: false });
+  if (uploadError) {
+    throw new Error("The photo could not be uploaded");
+  }
+
+  const { data: schoolAsset, error: assetError } = await supabase
+    .from("school_assets")
+    .insert({
+      school_id: project.school_id,
+      storage_path: storagePath,
+      media_type: file.type,
+      purpose: "graphic_design_reference",
+      uploaded_by: user.id,
+      metadata: {
+        projectId,
+        originalName: safeName,
+        label,
+        bytes: bytes.byteLength,
+        width: dimensions.width,
+        height: dimensions.height,
+      },
+    })
+    .select("id")
+    .single();
+
+  if (assetError || !schoolAsset) {
+    await supabase.storage.from("school-assets").remove([storagePath]);
+    throw new Error("The photo record could not be saved");
+  }
+
+  revalidatePath(`/graphic-designer/${projectId}`);
+  return {
+    id: schoolAsset.id,
+    src: `/api/graphic-designer/photos/${schoolAsset.id}`,
+    alt: label,
+  };
+}
+
 export async function saveBuiltInGraphicExport(projectIdInput: string, formData: FormData) {
   const projectId = projectIdSchema.parse(projectIdInput);
   const { supabase, user, project } = await managerProjectContext(projectId);
@@ -204,6 +275,7 @@ export async function saveBuiltInGraphicExport(projectIdInput: string, formData:
   const { data: job } = await supabase.from("graphic_design_jobs").select("id").eq("project_id", projectId).eq("provider", "builtin").eq("status", "completed").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!job) throw new Error("The built-in export job is missing");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
+  if (!isSupabaseAdminConfigured()) throw new Error("Server-side Supabase administration is not configured. Add SUPABASE_SERVICE_ROLE_KEY to .env.local to save PNG exports.");
   const admin = createSupabaseAdminClient();
   const { data: existing, error: existingError } = await admin.from("graphic_design_assets").select("id").eq("project_id", projectId).eq("sha256", sha256).limit(1).maybeSingle();
   if (existingError) throw new Error("The PNG could not be checked for duplicates");

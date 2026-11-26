@@ -11,10 +11,12 @@ export default async function SchoolPage({ params, searchParams }: { params: Pro
   const brand = data.brand_profile as Record<string, string>;
   const contact = data.contact_information as Record<string, string>;
   const education = data.education_profile as Record<string, string>;
-  const logoUrl = data.logo_url ? (await supabase.storage.from("school-assets").createSignedUrl(data.logo_url, 3600)).data?.signedUrl : null;
+  const logoUrl = data.logo_url
+    ? (/^https?:\/\//i.test(data.logo_url) ? data.logo_url : `/api/schools/${id}/logo`)
+    : null;
   return <>
     {error && <p className="alert" role="alert">{error}</p>}
-    {logoUrl && <span className="school-logo" role="img" aria-label={`${data.name} logo`} style={{ backgroundImage: `url(${logoUrl})` }} />}
+    {logoUrl && <span className="school-logo" role="img" aria-label={`${data.name} logo`} style={{ backgroundImage: `url("${logoUrl}")` }} />}
     <p className="eyebrow">School Brand DNA</p><h1 style={{ fontFamily: brand.typography }}>{data.name}</h1>
     <p className="muted">{data.description || "No description added yet."}</p>
     <div className="actions"><Link className="button" href={`/schools/${id}/edit`}>Edit School DNA</Link><DeleteSchoolButton schoolId={id} schoolName={data.name} /></div>

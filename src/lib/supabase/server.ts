@@ -6,16 +6,19 @@ import { createMockSupabaseClient } from "./mock";
 
 export async function createSupabaseServerClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
+  const headerStore = await headers();
+  const proto = headerStore.get("x-forwarded-proto") ?? "";
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? "";
+  const isHttps = proto.includes("https") || host.endsWith(".run.app");
+
   if (!isSupabaseConfigured()) {
-    const headerStore = await headers();
-    const isHttps = headerStore.get("x-forwarded-proto") === "https";
     return createMockSupabaseClient({
       get: (name) => cookieStore.get(name)?.value,
       set: (name, value, options) => {
         try {
           cookieStore.set(name, value, {
             ...options,
-            ...(isHttps ? { sameSite: "none" as const, secure: true } : {}),
+            ...(isHttps ? { sameSite: "none" as const, secure: true, partitioned: true } : {}),
           });
         } catch { /* Server Components cannot set cookies. */ }
       },
@@ -29,7 +32,14 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient> {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (items) => {
-        try { items.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); } catch { /* Server Components cannot set cookies. */ }
+        try {
+          items.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, {
+              ...options,
+              ...(isHttps ? { sameSite: "none" as const, secure: true, partitioned: true } : {}),
+            }),
+          );
+        } catch { /* Server Components cannot set cookies. */ }
       },
     },
   });

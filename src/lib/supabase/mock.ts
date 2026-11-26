@@ -36,6 +36,7 @@ function getState(): MockDatabaseState {
     globalForMock.__angaMockSupabase = {
       users: new Map(),
       tables: {
+        profiles: [],
         schools: [],
         school_members: [],
         school_assets: [],
@@ -72,6 +73,10 @@ function enrichRow(table: string, row: Row, selectClause: string): Row {
   }
   if (selectClause.includes("trend_references(") && table === "trend_analyses") {
     copy.trend_references = getTable("trend_references").find((item) => item.id === row.trend_reference_id) ?? null;
+  }
+  if (selectClause.includes("profiles(") && typeof row.actor_id === "string") {
+    const profile = getTable("profiles").find((item) => item.id === row.actor_id) ?? null;
+    copy.profiles = profile ? { email: profile.email, full_name: profile.full_name } : null;
   }
   return copy;
 }
@@ -276,7 +281,11 @@ function handleRpc(fnName: string, args: Record<string, unknown>, actorId: strin
     });
     getTable("audit_events").push({
       id: crypto.randomUUID(),
+      school_id: id,
+      actor_id: actorId,
       action: "school.created",
+      entity_type: "school",
+      entity_id: id,
       created_at: now,
       metadata: { school_id: id, name: input.name },
     });
@@ -549,6 +558,13 @@ export function createMockSupabaseClient(cookies: MockCookieAdapter) {
             user_metadata: { full_name: cleanEmail.split("@")[0] ?? "Operator" },
           };
           state.users.set(user.id, user);
+          getTable("profiles").push({
+            id: user.id,
+            email: user.email,
+            full_name: String(user.user_metadata.full_name ?? ""),
+            global_role: "operator",
+            created_at: new Date().toISOString(),
+          });
         }
         cookies.set(MOCK_USER_COOKIE, user.id, { path: "/", httpOnly: true, sameSite: "lax" });
         return { data: { user, session: { user } }, error: null };
@@ -573,6 +589,15 @@ export function createMockSupabaseClient(cookies: MockCookieAdapter) {
       async signOut() {
         cookies.remove(MOCK_USER_COOKIE);
         return { error: null };
+      },
+      async resetPasswordForEmail() {
+        return { data: {}, error: null };
+      },
+      async updateUser({ password }: { password?: string }) {
+        if (!password || password.length < 8) {
+          return { data: { user: null }, error: { code: "weak_password", status: 400, message: "Password must be at least 8 characters" } };
+        }
+        return { data: { user: getCurrentUser(cookies) }, error: null };
       },
     },
     from(table: string) {

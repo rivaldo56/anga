@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap");
 :root { color-scheme: light; --ink: #16221d; --green: #176b52; --cream: #f7f5ec; --line: #dfe5df; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--cream); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
@@ -41,7 +42,7 @@ label { display:grid; gap:7px; font-weight:650; }
 input, textarea, select { width:100%; border:1px solid #cbd5cf; border-radius:9px; padding:11px 12px; background:white; }
 textarea { min-height:100px; resize:vertical; }
 .field-help { font-size:.82rem; color:#68776f; font-weight:400; }
-.logo-preview{display:block;width:120px;height:120px;background:contain center/contain no-repeat;border:1px solid var(--line);border-radius:14px;padding:8px;background-color:#f7f8f5}.colour-field{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px}.colour-field input{height:46px;padding:4px}.colour-field output{font:600 .85rem ui-monospace,monospace;color:#53635b}.font-preview{display:block;padding:12px;border-radius:9px;background:#f2f5f2;font-size:1.05rem;font-weight:600}
+.logo-preview{display:block;width:120px;height:120px;background-position:center;background-size:contain;background-repeat:no-repeat;border:1px solid var(--line);border-radius:14px;padding:8px;background-color:#f7f8f5}.colour-field{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px}.colour-field input{height:46px;padding:4px}.colour-field output{font:600 .85rem ui-monospace,monospace;color:#53635b}.font-preview{display:block;padding:12px;border-radius:9px;background:#f2f5f2;font-size:1.05rem;font-weight:600}
 .school-logo{display:block;width:140px;height:100px;background:center/contain no-repeat;margin-bottom:12px}
 .alert { padding:12px 14px; border-radius:9px; background:#fff0ed; color:#8f2e20; border:1px solid #f3c9c2; }
 .school-list { display:grid; gap:12px; }
@@ -61,3 +62,46 @@ textarea { min-height:100px; resize:vertical; }
 .success { color:#146b52; font-weight:700; }
 .graphic-preview{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:12px;background:#eef2ef}
 .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.button-row{display:flex;flex-wrap:wrap;gap:10px}
+.password-field{position:relative;display:flex;align-items:center}
+.password-field input{padding-right:68px}
+.password-toggle{position:absolute;right:8px;border:0;background:transparent;color:var(--green);font-size:.84rem;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:6px}
+.password-toggle:hover{background:#e7f2ed}
+.audit-table-wrap{width:100%;overflow-x:auto}
+.audit-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.audit-table th,.audit-table td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.audit-table th{background:#f7f8f5;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:#53635b}
+.audit-table tr:last-child td{border-bottom:0}
+.audit-nowrap{white-space:nowrap}
+.button{gap:6px}
+.gd-style-section{display:grid;gap:10px;margin:14px 0 18px}
+.gd-style-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gd-style-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-height:360px;overflow-y:auto;padding:2px}
+.gd-style-card{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.gd-style-card:hover{transform:translateY(-2px);border-color:#94b7a9}
+.gd-style-card-active{border-color:var(--green);box-shadow:0 0 0 3px rgba(23,107,82,.15)}
+.gd-thumb{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid rgba(15,23,42,.08)}
+.gd-style-title{font-size:.82rem;font-weight:750;color:var(--ink);line-height:1.2}
+.gd-style-desc{font-size:.72rem;color:#607068;line-height:1.3}
+.gd-workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start;margin-top:16px}
+.gd-inspector{display:grid;gap:16px}
+.gd-inspector fieldset{margin:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fafbf9}
+.gd-inspector legend{font-weight:750;font-size:.88rem;padding:0 6px}
+.gd-label-title{display:block;font-weight:650;margin-bottom:7px}
+.gd-swatch-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gd-swatch-btn{width:28px;height:28px;border-radius:50%;border:1px solid rgba(15,23,42,.18);cursor:pointer;padding:0}
+.gd-color-input{width:38px;height:30px;padding:2px;border-radius:8px;cursor:pointer}
+@media (max-width: 1050px) { .gd-style-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .gd-workspace { grid-template-columns:1fr; } }
+@media (max-width: 600px) { .gd-style-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.gd-category-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.gd-category-tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:700;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.gd-category-tab:hover{border-color:#94b7a9;background:#f4f8f6}
+.gd-category-tab-active{background:var(--green);border-color:var(--green);color:#fff}
+.gd-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gd-photo-tile{display:grid;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;text-align:left}
+.gd-photo-tile:hover{border-color:#94b7a9}
+.gd-photo-tile-active{border-color:var(--green);box-shadow:0 0 0 2px rgba(23,107,82,.2)}
+.gd-photo-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:6px}
+.gd-photo-tile>span:last-child{font-size:.68rem;font-weight:650;color:#415249;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-upload-control{display:grid;gap:6px;padding:10px 12px;border:1px dashed #94b7a9;border-radius:10px;background:#fff;font-size:.82rem;font-weight:700;color:var(--green);cursor:pointer}
+.gd-upload-control input{padding:6px;font-size:.78rem;border-style:none}
+

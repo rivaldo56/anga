@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { contentConceptSchema } from "@/lib/domain/content-concept";
-import { GRAPHIC_DESIGN_TEMPLATES, createConceptGraphicPrefill } from "./templates";
+import {
+  CURATED_SCHOOL_PHOTOS,
+  GRAPHIC_DESIGN_CATEGORIES,
+  GRAPHIC_DESIGN_STYLES,
+  GRAPHIC_DESIGN_TEMPLATES,
+  createConceptGraphicPrefill,
+} from "./templates";
 
 const concept = contentConceptSchema.parse({
   title: "Science that starts with wonder",
@@ -19,7 +25,7 @@ const concept = contentConceptSchema.parse({
 });
 
 describe("graphic design templates", () => {
-  it("defines the five supported formats with bounded dimensions and required fields", () => {
+  it("defines five formats, eight categories, curated photos, and at least 5 styles per occasion", () => {
     expect(GRAPHIC_DESIGN_TEMPLATES.map(({ id, width, height, requiredFields }) => ({ id, width, height, requiredFields }))).toEqual([
       { id: "instagram_square", width: 1080, height: 1080, requiredFields: ["title", "brief"] },
       { id: "instagram_portrait", width: 1080, height: 1350, requiredFields: ["title", "brief"] },
@@ -27,6 +33,25 @@ describe("graphic design templates", () => {
       { id: "landscape_banner", width: 1200, height: 628, requiredFields: ["title", "brief"] },
       { id: "a4_flyer", width: 2480, height: 3508, requiredFields: ["title", "brief"] },
     ]);
+    expect(GRAPHIC_DESIGN_STYLES).toHaveLength(35);
+    expect(GRAPHIC_DESIGN_CATEGORIES).toHaveLength(8);
+    expect(GRAPHIC_DESIGN_CATEGORIES.map((category) => category.id)).toEqual([
+      "all",
+      "admissions",
+      "prospectus",
+      "features",
+      "events",
+      "fun_day",
+      "hiring",
+      "announcements",
+    ]);
+    for (const category of GRAPHIC_DESIGN_CATEGORIES) {
+      if (category.id === "all") continue;
+      const stylesInOccasion = GRAPHIC_DESIGN_STYLES.filter((style) => style.category === category.id);
+      expect(stylesInOccasion.length, `Expected >= 5 templates for ${category.id}`).toBeGreaterThanOrEqual(5);
+    }
+    expect(CURATED_SCHOOL_PHOTOS).toHaveLength(5);
+    expect(CURATED_SCHOOL_PHOTOS.every((photo) => photo.src.startsWith("/templates/"))).toBe(true);
   });
 
   it("maps a concept into editable bounded fields for the same school", () => {

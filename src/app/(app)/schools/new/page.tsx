@@ -1,0 +1,2 @@
+import { SchoolForm } from "@/components/SchoolForm";
+export default async function NewSchoolPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) { const { error } = await searchParams; return <><p className="eyebrow">School setup</p><h1>Create a school profile</h1><p className="muted">Brand DNA keeps every future asset grounded in the correct school.</p><SchoolForm error={error} /></>; }

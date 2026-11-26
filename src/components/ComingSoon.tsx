@@ -1,0 +1,1 @@
+export function ComingSoon({ title, phase }: { title: string; phase: string }) { return <><p className="eyebrow">Roadmap</p><h1>{title}</h1><section className="card"><h2>Not enabled yet</h2><p className="muted">This module belongs to {phase}. It intentionally contains no invented data or fake integration results.</p></section></>; }

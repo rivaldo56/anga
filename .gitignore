@@ -1,0 +1,17 @@
+node_modules/
+.next/
+coverage/
+data/reel-projects/
+data/models/
+data/reel-artifacts/
+data/media-worker/
+artifacts/colab-e2e/
+.venv-piper/
+.env*
+!.env.example
+*.log
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+graphify-out/cache/
+.DS_Store

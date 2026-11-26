@@ -1,0 +1,7 @@
+import Link from "next/link";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export default async function SchoolsPage() { const supabase = await createSupabaseServerClient(); const { data, error } = await supabase.from("schools").select("id,name,slug,status,brand_profile").order("name");
+  return <><header className="header"><div><p className="eyebrow">Client portfolio</p><h1>Schools</h1><p className="muted">Each school has an isolated identity, membership and asset boundary.</p></div><Link className="button" href="/schools/new">Add school</Link></header>
+    {error ? <p className="alert" role="alert">Schools could not be loaded. Please try again.</p> : data?.length ? <div className="school-list">{data.map(school => { const brand = school.brand_profile as { primaryColour?: string; secondaryColour?: string }; return <Link className="card school-row" key={school.id} href={`/schools/${school.id}`}><div><strong>{school.name}</strong><div className="muted">{school.slug} · {school.status}</div></div><div className="swatches"><span className="swatch" style={{ background: brand?.primaryColour }} /><span className="swatch" style={{ background: brand?.secondaryColour }} /></div></Link>; })}</div> : <section className="card"><h2>No schools yet</h2><p className="muted">Create Greenfield Academy or your first client school to begin.</p><Link className="button" href="/schools/new">Create first school</Link></section>}</>;
+}

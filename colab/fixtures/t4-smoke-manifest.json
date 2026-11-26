@@ -1,0 +1,17 @@
+{
+  "projectId": "11111111-1111-4111-8111-111111111111",
+  "title": "Anga T4 smoke test",
+  "targetDuration": 2,
+  "aspectRatio": "9:16",
+  "computeBudget": {
+    "maxShotRetries": 0
+  },
+  "shots": [
+    {
+      "id": "shot-1",
+      "sceneNumber": 1,
+      "durationSeconds": 2,
+      "videoPrompt": "A playful educational motion graphic of one bright blue raindrop bouncing through a cloud, bold clean shapes, energetic movement, vertical composition, no words, no watermark"
+    }
+  ]
+}

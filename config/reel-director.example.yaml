@@ -1,0 +1,23 @@
+content:
+  target_platform: instagram
+  default_duration: 45
+  default_aspect_ratio: "9:16"
+  default_language: en
+
+production:
+  approval_mode: true
+  max_shot_retries: 3
+  max_parallel_jobs: 1
+
+gpu:
+  preferred_provider: google_colab_package
+  fallback_enabled: true
+  allow_paid_api: false
+
+quality:
+  minimum_shot_score: 70
+  minimum_final_score: 75
+
+storage:
+  local_manifest_directory: ./data/reel-projects
+  checkpoint_provider: google_drive

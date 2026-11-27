@@ -72,7 +72,7 @@ export const canvasDocumentSchema = z.object({
     baseElementSchema.extend({
       type: z.literal("shape"),
       shapeKind: z.enum(["rect", "rounded_rect", "circle", "pill", "line", "wave", "arch", "step"]),
-      fill: hexColourSchema,
+      fill: z.union([hexColourSchema, z.literal("transparent")]),
       gradientStops: z.array(hexColourSchema).min(2).max(5).optional(),
       stroke: hexColourSchema.optional(),
       strokeWidth: z.number().finite().min(0).max(64).optional(),
@@ -704,6 +704,12 @@ export async function exportCanvasDocument(
   document: CanvasDocument,
   loadImage: (src: string) => Promise<HTMLImageElement>,
 ): Promise<void> {
+  const fonts = globalThis.document?.fonts;
+  if (fonts?.load) {
+    const requests = document.elements.filter((element): element is CanvasTextElement => element.type === "text" && !element.hidden)
+      .map((element) => `${element.fontStyle === "italic" ? "italic " : ""}${element.fontWeight ?? 400} ${element.fontSize}px ${resolveFontStack(element.fontFamily)}`);
+    await Promise.all([...new Set(requests)].map((font) => fonts.load(font)));
+  }
   canvas.width = document.width;
   canvas.height = document.height;
   const context = canvas.getContext("2d");
@@ -734,6 +740,13 @@ export async function exportCanvasDocument(
 
     if (element.type === "shape") {
       context.save?.();
+      if (element.rotation && typeof context.rotate === "function") {
+        const cx = element.x + element.width / 2;
+        const cy = element.y + element.height / 2;
+        context.translate(cx, cy);
+        context.rotate(element.rotation * Math.PI / 180);
+        context.translate(-cx, -cy);
+      }
       if (element.opacity !== undefined) context.globalAlpha = element.opacity;
       if (element.gradientStops && element.gradientStops.length >= 2 && typeof context.createLinearGradient === "function") {
         const gradient = context.createLinearGradient(element.x, element.y, element.x + element.width, element.y);
@@ -816,6 +829,7 @@ export async function exportCanvasDocument(
       context.fillStyle = element.color;
       context.font = `${stylePrefix}${weightPrefix}${element.fontSize}px ${fontStack}`;
       context.textBaseline = "top";
+      if ("letterSpacing" in context) context.letterSpacing = `${element.letterSpacing ?? 0}px`;
 
       if (typeof context.measureText !== "function") {
         context.fillText(displayText, element.x, element.y, element.width);
@@ -835,7 +849,7 @@ export async function exportCanvasDocument(
 
       lines.forEach((line, lineIndex) => {
         const lineY = element.y + lineIndex * lineHeight;
-        if (lineY > element.y + element.height) return;
+        if (lineY + element.fontSize > element.y + element.height) return;
         const measured = context.measureText(line).width;
         if (measured > element.width) {
           context.fillText(line, drawX, lineY, element.width);
@@ -852,6 +866,12 @@ export async function exportCanvasDocument(
     if (element.opacity !== undefined) context.globalAlpha = element.opacity;
 
     if (typeof context.beginPath === "function" && typeof context.clip === "function") {
+      // Cover crops must stay inside their frame even without a decorative mask.
+      if (typeof context.rect === "function") {
+        context.beginPath();
+        context.rect(element.x, element.y, element.width, element.height);
+        context.clip();
+      }
       if (element.clipShape === "circle" && typeof context.arc === "function") {
         const r = Math.min(element.width, element.height) / 2;
         context.beginPath();

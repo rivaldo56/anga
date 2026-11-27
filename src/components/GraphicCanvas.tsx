@@ -7,11 +7,9 @@ import {
   createCanvasHistory,
   createSchoolCanvasDocument,
   exportCanvasDocument,
-  resolveFontStack,
   type CanvasCommand,
   type CanvasDocument,
   type CanvasElement,
-  type CanvasImageElement,
   type SchoolCanvasTemplateInput,
 } from "@/lib/graphic-designer/canvas";
 import {
@@ -21,6 +19,7 @@ import {
   type GraphicDesignCategoryId,
   type GraphicDesignStyleId,
 } from "@/lib/graphic-designer/templates";
+import { GraphicCanvasElement } from "./GraphicCanvasElement";
 import { GraphicStyleThumbnail } from "./GraphicStyleThumbnail";
 
 type CanvasAsset = { id: string; src: string; alt: string; type?: "image" | "logo" };
@@ -50,31 +49,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace("#", "");
-  if (clean.length !== 6) return `rgba(15, 23, 42, ${alpha})`;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-
-
 function elementLabel(element: CanvasElement): string {
   if (element.type === "text") return element.text || "Empty text";
   if (element.type === "shape") return `${element.shapeKind.replace("_", " ")} shape`;
   return element.alt;
-}
-
-function imageClipStyle(element: CanvasImageElement, docWidth: number): React.CSSProperties {
-  if (element.clipShape === "circle") return { borderRadius: "9999px" };
-  if (element.clipShape === "arch") return { borderRadius: "50% 50% 0 0 / 45% 45% 0 0" };
-  if (element.clipShape === "wave") return { clipPath: "polygon(0 0, 100% 0, 100% 88%, 72% 96%, 32% 100%, 0 92%)" };
-  if (element.clipShape === "rounded" || element.radius) {
-    return { borderRadius: `${((element.radius ?? 24) / docWidth) * 100}cqw` };
-  }
-  return {};
 }
 
 export function GraphicCanvas({
@@ -402,7 +380,7 @@ export function GraphicCanvas({
                 aria-pressed={active}
                 onClick={() => applyTemplateStyle(style.id)}
               >
-                <GraphicStyleThumbnail styleId={style.id} primary={brandPrimary} secondary={brandSecondary} />
+                <GraphicStyleThumbnail styleId={style.id} primary={brandPrimary} secondary={brandSecondary} templateContext={templateContext} width={history.present.width} height={history.present.height} />
                 <span className="gd-style-title">{style.name}</span>
                 <span className="gd-style-desc">{style.tagline}</span>
               </button>
@@ -494,115 +472,12 @@ export function GraphicCanvas({
                 justifyContent: "flex-start",
                 border: isSelected ? "2px solid #2563eb" : 0,
                 background: "transparent",
-                overflow: "hidden",
+                overflow: element.type === "shape" ? "visible" : "hidden",
                 cursor: element.locked ? "default" : "move",
                 textAlign: element.type === "text" ? (element.textAlign ?? "left") : "left",
               }}
             >
-              {element.type === "text" ? (
-                <span
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    color: element.color,
-                    fontFamily: resolveFontStack(element.fontFamily),
-                    fontSize: `${(element.fontSize / history.present.width) * 100}cqw`,
-                    fontWeight: element.fontWeight ?? 600,
-                    fontStyle: element.fontStyle ?? "normal",
-                    lineHeight: element.lineHeight ?? 1.2,
-                    letterSpacing: element.letterSpacing ? `${(element.letterSpacing / history.present.width) * 100}cqw` : undefined,
-                    textTransform: element.textTransform ?? "none",
-                    textAlign: element.textAlign ?? "left",
-                    textShadow: element.shadow ? "0 2px 10px rgba(8, 12, 24, 0.36)" : undefined,
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "break-word",
-                  }}
-                >
-                  {element.text}
-                </span>
-              ) : element.type === "shape" ? (
-                element.shapeKind === "wave" ? (
-                  <svg
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "100%",
-                      opacity: element.opacity ?? 1,
-                    }}
-                  >
-                    <path d="M 0 0 L 100 0 C 96 36, 68 56, 72 100 L 0 100 Z" fill={element.fill} />
-                  </svg>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "100%",
-                      background: element.gradientStops && element.gradientStops.length >= 2
-                        ? `linear-gradient(90deg, ${element.gradientStops.join(", ")})`
-                        : element.fill,
-                      opacity: element.opacity ?? 1,
-                      transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
-                      boxShadow: element.shapeKind === "step" ? "0 6px 14px rgba(0, 0, 0, 0.28)" : undefined,
-                      border: element.stroke && element.strokeWidth
-                        ? `${Math.max(1, Math.round((element.strokeWidth / history.present.width) * 720))}px solid ${element.stroke}`
-                        : undefined,
-                      borderRadius: element.shapeKind === "circle" || element.shapeKind === "pill"
-                        ? "9999px"
-                        : element.shapeKind === "arch"
-                          ? "50% 50% 0 0 / 45% 45% 0 0"
-                          : element.shapeKind === "step"
-                            ? 4
-                            : element.shapeKind === "rounded_rect"
-                              ? `${((element.radius ?? 16) / history.present.width) * 100}cqw`
-                              : 0,
-                    }}
-                  />
-                )
-              ) : (
-                <span
-                  style={{
-                    position: "relative",
-                    display: "block",
-                    flex: "1 1 0%",
-                    minHeight: 0,
-                    width: "100%",
-                    height: "100%",
-                    overflow: "hidden",
-                    opacity: element.opacity ?? 1,
-                    ...imageClipStyle(element, history.present.width),
-                  }}
-                >
-                  <Image
-                    src={element.src}
-                    alt={element.alt}
-                    fill
-                    sizes="720px"
-                    unoptimized
-                    referrerPolicy="no-referrer"
-                    style={{
-                      objectFit: element.objectFit ?? "contain",
-                    }}
-                  />
-                  {element.scrim ? (
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        pointerEvents: "none",
-                        background: element.scrim.direction === "top"
-                          ? `linear-gradient(to bottom, ${hexToRgba(element.scrim.color, element.scrim.opacity ?? 0.72)} 0%, transparent 68%)`
-                          : `linear-gradient(to top, ${hexToRgba(element.scrim.color, element.scrim.opacity ?? 0.72)} 0%, transparent 65%)`,
-                      }}
-                    />
-                  ) : null}
-                </span>
-              )}
+              <GraphicCanvasElement element={element} documentWidth={history.present.width} />
             </button>
           );
         })}

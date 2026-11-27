@@ -240,6 +240,7 @@ describe("canvas export", () => {
       save: vi.fn(),
       restore: vi.fn(),
       beginPath: vi.fn(),
+      rect: vi.fn(),
       closePath: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
@@ -273,7 +274,9 @@ describe("canvas export", () => {
       templateStyle: "campus_prospectus",
     });
 
-    await exportCanvasDocument(canvas, doc, async () => ({ naturalWidth: 1200, naturalHeight: 900 }) as HTMLImageElement);
+    await exportCanvasDocument(canvas, { ...doc, elements: [...doc.elements,
+      { id: "wave-fixture", type: "shape", shapeKind: "wave", x: 0, y: 0, width: 100, height: 100, fill: "#123456", hidden: false, locked: false },
+    ] }, async () => ({ naturalWidth: 1200, naturalHeight: 900 }) as HTMLImageElement);
 
     expect(bezierCurveTo).toHaveBeenCalled();
     expect(clip).toHaveBeenCalled();

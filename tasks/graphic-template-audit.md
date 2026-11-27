@@ -62,8 +62,8 @@ Each row was reviewed in portrait, square, story and landscape contact sheets. S
 
 ## Verification and boundaries
 
-- Focused Graphic Designer suite: 100 tests passed across 13 files.
-- TypeScript check and scoped ESLint passed; whitespace check passed.
+- Focused Graphic Designer suite: 100 tests passed across 13 files; full repository suite: 247 tests passed across 49 files.
+- TypeScript check, full ESLint, production build, and whitespace check passed.
 - Production dependency audit: no known vulnerabilities found.
 - Local app renders the authenticated designer and School DNA previews.
 - Gallery renders through the real PNG export function; this validates drawing without saving to Supabase.

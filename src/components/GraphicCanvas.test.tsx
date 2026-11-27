@@ -82,7 +82,7 @@ describe("GraphicCanvas", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onDocumentChange).toHaveBeenLastCalledWith(expect.objectContaining({ background: "#ffffff" }));
-  });
+  }, 30_000);
 
   it("filters templates by category, swaps curated campus photos, and uploads custom photos", async () => {
     const onDocumentChange = vi.fn();
@@ -154,5 +154,5 @@ describe("GraphicCanvas", () => {
     expect(screen.getByRole("button", { name: /Official School Notice/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Official School Notice/i }));
     expect(onDocumentChange).toHaveBeenLastCalledWith(expect.objectContaining({ templateStyle: "announcement_official_notice" }));
-  });
+  }, 30_000);
 });

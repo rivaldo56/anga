@@ -912,9 +912,9 @@
     "semantic_hash": ""
   },
   "src/components/GraphicCanvas.test.tsx": {
-    "mtime": 1795698276.7288468,
-    "seen": 1795717980.613932,
-    "ast_hash": "bd231ae39fe5b8287597484316315916",
+    "mtime": 1795769377.1791174,
+    "seen": 1795769414.2316873,
+    "ast_hash": "a45329c96b8ed9bdfd560e2e13296dc6",
     "semantic_hash": ""
   },
   "src/components/GraphicCanvas.tsx": {
@@ -1104,33 +1104,33 @@
     "semantic_hash": ""
   },
   "public/fonts/merriweather-OFL.txt": {
-    "mtime": 1795717825.2890565,
-    "seen": 1795717980.6154795,
-    "ast_hash": "45fdbbf9040d6c064b8c4cc47feb7a5e",
+    "mtime": 1795768652.129347,
+    "seen": 1795769414.233769,
+    "ast_hash": "53f23e48cf6fc6ca4cb680da4e41930a",
     "semantic_hash": ""
   },
   "public/fonts/montserrat-OFL.txt": {
-    "mtime": 1795717800.0421827,
-    "seen": 1795717980.61549,
-    "ast_hash": "2fdec60339ef243dcaca42a0c7bce717",
+    "mtime": 1795768652.1270206,
+    "seen": 1795769414.2337818,
+    "ast_hash": "e6a9c1fdb00d84ed7f33b90950c8aa03",
     "semantic_hash": ""
   },
   "public/fonts/playfairdisplay-OFL.txt": {
-    "mtime": 1795717798.9441981,
-    "seen": 1795717980.6155005,
-    "ast_hash": "b1c322433789a92e0e60359dcbfb96e3",
+    "mtime": 1795768652.1149273,
+    "seen": 1795769414.2337954,
+    "ast_hash": "95432f73d757ae1782b6f45a5e6e5434",
     "semantic_hash": ""
   },
   "public/fonts/plusjakartasans-OFL.txt": {
-    "mtime": 1795717798.932188,
-    "seen": 1795717980.6155105,
-    "ast_hash": "028e355944f58645eb2a8d190e6b24f6",
+    "mtime": 1795768652.1300776,
+    "seen": 1795769414.2338068,
+    "ast_hash": "abcf5be2fdfa49411f5d2ed97669806a",
     "semantic_hash": ""
   },
   "public/fonts/poppins-OFL.txt": {
-    "mtime": 1795717798.8330915,
-    "seen": 1795717980.6155207,
-    "ast_hash": "481fed197dac47775fb62cefafa2555e",
+    "mtime": 1795768652.1249275,
+    "seen": 1795769414.2338188,
+    "ast_hash": "08ca39369afc840500ad582510aaa1f7",
     "semantic_hash": ""
   },
   "public/assets/aistudio/image_0560d969.png": {
@@ -1293,6 +1293,24 @@
     "mtime": 1795768255.031495,
     "seen": 1795768403.1153536,
     "ast_hash": "af196f0505ef21bb3a2d40793b16737d",
+    "semantic_hash": ""
+  },
+  "pnpm-workspace.yaml": {
+    "mtime": 1795768751.551023,
+    "seen": 1795769414.2281997,
+    "ast_hash": "b742abf2d03aa9d79c3290767176eb41",
+    "semantic_hash": ""
+  },
+  "tasks/graphic-template-audit.md": {
+    "mtime": 1795768407.3902545,
+    "seen": 1795769414.2338336,
+    "ast_hash": "8ea940fdc5a64e3289c8b2854abaf093",
+    "semantic_hash": ""
+  },
+  "artifacts/template-review/portrait.png": {
+    "mtime": 1795768469.6529043,
+    "seen": 1795769414.23389,
+    "ast_hash": "6e384c028dc26206ce9a81cd924fe9fd",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

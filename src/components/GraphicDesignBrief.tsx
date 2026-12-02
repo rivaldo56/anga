@@ -7,9 +7,16 @@ type GraphicDesignBriefProps = {
   action: (formData: FormData) => void | Promise<void>;
   error?: string;
   initial?: ConceptGraphicPrefill;
+  defaultCreationMode?: "builtin" | "provider";
 };
 
-export function GraphicDesignBrief({ schools, action, error, initial }: GraphicDesignBriefProps) {
+export function GraphicDesignBrief({
+  schools,
+  action,
+  error,
+  initial,
+  defaultCreationMode = "builtin",
+}: GraphicDesignBriefProps) {
   const disabled = schools.length === 0;
 
   return <form action={action} className="form">
@@ -19,11 +26,11 @@ export function GraphicDesignBrief({ schools, action, error, initial }: GraphicD
     <div className="form-grid">
       <label>Project title<input name="title" required minLength={2} maxLength={120} placeholder="2027 admissions campaign" defaultValue={initial?.title} /></label>
       <label>Format<select name="deliverable" defaultValue={initial?.deliverable ?? "instagram_square"} required>{GRAPHIC_DESIGN_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.label} ({template.width} × {template.height})</option>)}</select></label>
-      <label>Creation mode<select name="generationMode" defaultValue="builtin" required><option value="builtin">Built-in template · free</option><option value="provider">AI model provider · approval and usage charges may apply</option></select></label>
+      <label>Creation mode<select name="generationMode" defaultValue={defaultCreationMode} required><option value="builtin">Built-in template · free</option><option value="provider">Gemini Designer Agent · reflective AI studio</option></select></label>
     </div>
-    <label>Design brief<textarea name="brief" required minLength={10} maxLength={4000} placeholder="Create a warm admissions announcement for parents of early-years learners." defaultValue={initial?.brief} /></label>
+    <label>Design brief<textarea name="brief" required minLength={10} maxLength={4000} placeholder="e.g. Create a Grade 6 Science Museum Trip poster, or We are hiring teachers this term." defaultValue={initial?.brief} /></label>
     <label>Exact copy <span className="field-help">Optional. Add only wording that must appear in the final graphic.</span><textarea name="copyText" maxLength={2000} placeholder="Applications are now open" defaultValue={initial?.copyText} /></label>
     <button className="button" type="submit" disabled={disabled}>Save design draft</button>
-    <p className="field-help">Saving creates a draft with a frozen copy of the school’s current DNA. The built-in path stays inside Anga and costs no provider credits.</p>
+    <p className="field-help">Submitting opens the live canvas studio immediately, using a frozen snapshot of the school’s brand DNA.</p>
   </form>;
 }

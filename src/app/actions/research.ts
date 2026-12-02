@@ -77,6 +77,7 @@ export async function analyzeTrendReference(referenceId: string) {
     if (error) throw error;
     revalidatePath(`/research/${referenceId}`); redirect(`/research/${referenceId}`);
   } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
     console.error("Analysis generation failed", { error: error instanceof Error ? error.message : "unknown" });
     await admin.rpc("fail_trend_analysis", { target_analysis_id: analysisId, safe_error_code: error instanceof ProviderConfigurationError ? "provider_not_configured" : "generation_failed", actor_user_id: user.id });
     redirect(`/research/${referenceId}?error=${encodeURIComponent(safeMessage(error))}`);
@@ -91,6 +92,7 @@ export async function generateConcepts(analysisId: string, formData: FormData) {
   try {
     request = conceptGenerationRequestSchema.parse({ analysisId, schoolId: formData.get("schoolId"), targetAudience: formData.get("targetAudience"), category: formData.get("category"), educationalObjective: formData.get("educationalObjective"), platform: formData.get("platform"), contentFormat: formData.get("contentFormat") });
   } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
     redirect(`/research?error=${encodeURIComponent(safeMessage(error))}`);
   }
   const [{ data: analysis }, { data: school }] = await Promise.all([
@@ -108,6 +110,7 @@ export async function generateConcepts(analysisId: string, formData: FormData) {
     if (error) throw error;
     revalidatePath("/studio"); redirect("/studio");
   } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
     console.error("Concept generation failed", { error: error instanceof Error ? error.message : "unknown" });
     redirect(`/research/${analysis.trend_reference_id}?error=${encodeURIComponent(safeMessage(error))}`);
   }

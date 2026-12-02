@@ -4,12 +4,20 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import type { SchoolDesignDNA } from "@/lib/domain/graphic-design";
 import { createSchoolDesignDNA } from "@/lib/graphic-designer/school-dna";
 import { createGraphicDesignProvider } from "@/lib/graphic-designer/muapi";
 import { extractDesignPlan } from "@/lib/graphic-designer/plan";
 import { imageDimensions, validateGraphicAssetUrl } from "@/lib/graphic-designer/image";
 import { createBuiltInDesignPlan } from "@/lib/graphic-designer/local-plan";
-import { canvasDocumentSchema, type CanvasDocument } from "@/lib/graphic-designer/canvas";
+import {
+  createGeminiDesignPlan,
+  GeminiAgentError,
+  isGeminiConfigured,
+  type GeminiDesignPlan,
+} from "@/lib/graphic-designer/gemini-agent";
+import { storeGraphicReferencePhoto } from "@/lib/graphic-designer/photo-upload";
+import { canvasDocumentSchema, createSchoolCanvasDocument, type CanvasDocument } from "@/lib/graphic-designer/canvas";
 import { GRAPHIC_DESIGN_TEMPLATES } from "@/lib/graphic-designer/templates";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/config";
@@ -29,6 +37,66 @@ function fail(message: string): never {
   redirect(`/graphic-designer?error=${encodeURIComponent(message)}`);
 }
 
+function isNextRedirectError(error: unknown): boolean {
+  return Boolean(error && typeof error === "object" && "digest" in error);
+}
+
+function parseProjectIdOrFail(rawProjectId: FormDataEntryValue | null): string {
+  const parsed = projectIdSchema.safeParse(rawProjectId);
+  if (!parsed.success) fail("The design project reference is invalid");
+  return parsed.data;
+}
+
+function buildStarterCanvasForSchool(
+  school: {
+    id: string;
+    logo_url?: string | null;
+    contact_information?: Record<string, unknown> | null;
+    education_profile?: Record<string, unknown> | null;
+  },
+  dna: SchoolDesignDNA,
+  input: z.infer<typeof projectInputSchema>,
+  photoUrl: string | null,
+) {
+  const contactInfo = (school.contact_information ?? null) as Record<string, unknown> | null;
+  const eduProfile = (school.education_profile ?? null) as Record<string, unknown> | null;
+  const readStr = (obj: Record<string, unknown> | null, ...keys: string[]) => {
+    for (const key of keys) {
+      const value = obj?.[key];
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+    return null;
+  };
+  const logoStoragePath = school.logo_url || dna.logoStoragePath;
+  const logoUrl = logoStoragePath
+    ? (/^https?:\/\//i.test(logoStoragePath) ? logoStoragePath : `/api/schools/${school.id}/logo`)
+    : null;
+  const template = GRAPHIC_DESIGN_TEMPLATES.find((item) => item.id === input.deliverable) ?? GRAPHIC_DESIGN_TEMPLATES[0];
+  return createSchoolCanvasDocument({
+    schoolName: dna.schoolName,
+    title: input.title,
+    copyText: input.copyText,
+    brief: input.brief,
+    curriculum: readStr(eduProfile, "curriculum") ?? dna.education.curriculum,
+    ageGroups: readStr(eduProfile, "ageGroups") ?? dna.education.ageGroups,
+    facilities: readStr(eduProfile, "facilities") ?? dna.education.facilities,
+    extracurriculars: readStr(eduProfile, "extracurriculars") ?? dna.education.extracurriculars,
+    location: readStr(contactInfo, "location", "address", "campusLocation") ?? dna.claims.location,
+    contactPhone: readStr(contactInfo, "phone", "contactPhone", "telephone", "tel", "phoneNumber"),
+    contactEmail: readStr(contactInfo, "email", "contactEmail", "emailAddress"),
+    websiteUrl: readStr(contactInfo, "website", "websiteUrl", "url", "web"),
+    uniqueSellingPoints: readStr(eduProfile, "uniqueSellingPoints") ?? dna.claims.uniqueSellingPoints,
+    admissionsInformation: readStr(eduProfile, "admissionsInformation") ?? dna.claims.admissionsInformation,
+    primaryColour: dna.visualStyle.primaryColour,
+    secondaryColour: dna.visualStyle.secondaryColour,
+    typography: dna.visualStyle.typography,
+    logoUrl,
+    photoUrl,
+    width: template.width,
+    height: template.height,
+  });
+}
+
 export async function createGraphicDesignProject(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -42,15 +110,106 @@ export async function createGraphicDesignProject(formData: FormData) {
       .select("id,name,description,logo_url,updated_at,brand_profile,contact_information,education_profile")
       .eq("id", input.schoolId).single();
     if (schoolError || !school) fail("You are not authorised to use that school");
+    const schoolDna = createSchoolDesignDNA(school);
     const { data: projectId, error } = await supabase.rpc("create_graphic_design_project", { project_input: {
       school_id: input.schoolId, title: input.title, deliverable: input.deliverable, brief: input.brief,
-      copy_text: input.copyText, generation_mode: input.generationMode, school_dna_snapshot: createSchoolDesignDNA(school),
+      copy_text: input.copyText, generation_mode: input.generationMode, school_dna_snapshot: schoolDna,
     } });
     if (error || typeof projectId !== "string") {
       console.error("Graphic design draft creation failed", { code: error?.code ?? "invalid_response" });
       fail(error?.code === "PGRST202" ? "Graphic Designer setup is pending the database migration" : "The design draft could not be saved");
     }
-    redirect(`/graphic-designer/${projectId}`);
+
+    let enteredStudio = false;
+    if (isSupabaseAdminConfigured()) {
+      const admin = createSupabaseAdminClient();
+      if (input.generationMode === "builtin") {
+        const builtinPlan = createBuiltInDesignPlan({ title: input.title, deliverable: input.deliverable, copyText: input.copyText });
+        const { error: planErr } = await admin.rpc("propose_builtin_graphic_design_plan", {
+          target_project_id: projectId,
+          plan: builtinPlan,
+          actor_user_id: user.id,
+        });
+        if (!planErr) {
+          const { error: approveErr } = await supabase.rpc("approve_builtin_graphic_design_project", {
+            target_project_id: projectId,
+          });
+          if (!approveErr) enteredStudio = true;
+        }
+      } else {
+        const starterPlan = {
+          title: `${input.title} · Studio session`,
+          totalCredits: 0,
+          nodes: [
+            {
+              id: "brief_assessment",
+              tool: "gemini_agent",
+              label: "Reflective brief assessment & studio design",
+              dependsOn: [],
+              estimatedCredits: 0,
+            },
+          ],
+          notes: ["Opened live Gemini Graphic Designer studio immediately on submission."],
+        };
+        const { error: startErr } = await admin.rpc("start_graphic_design_plan", {
+          target_project_id: projectId,
+          remote_session_id: `gemini-session-${projectId}`,
+          remote_job_id: `gemini-plan-${crypto.randomUUID()}`,
+          actor_user_id: user.id,
+        });
+        if (!startErr) {
+          const { error: proposeErr } = await admin.rpc("propose_graphic_design_plan", {
+            target_project_id: projectId,
+            plan: starterPlan,
+            provider_name: "gemini",
+            model_name: "gemini-4-hydrogen",
+            actor_user_id: user.id,
+          });
+          if (!proposeErr) {
+            const { data: localJobId, error: jobErr } = await supabase.rpc("approve_and_request_graphic_design_job", {
+              target_project_id: projectId,
+            });
+            if (!jobErr && typeof localJobId === "string") {
+              const { error: completeErr } = await admin.rpc("complete_graphic_design_job", {
+                target_job_id: localJobId,
+                result: { credits: 0, mode: "gemini_agent", provider: "gemini" },
+                actor_user_id: user.id,
+              });
+              if (!completeErr) enteredStudio = true;
+            }
+          }
+        }
+      }
+
+      if (enteredStudio) {
+        const { data: uploadedRef } = await supabase
+          .from("school_assets")
+          .select("id")
+          .eq("school_id", input.schoolId)
+          .eq("purpose", "graphic_design_reference")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const starterDoc = buildStarterCanvasForSchool(
+          school as {
+            id: string;
+            logo_url?: string | null;
+            contact_information?: Record<string, unknown> | null;
+            education_profile?: Record<string, unknown> | null;
+          },
+          schoolDna,
+          input,
+          uploadedRef?.id ? `/api/graphic-designer/photos/${uploadedRef.id}` : null,
+        );
+        await supabase.rpc("save_graphic_design_canvas", { target_project_id: projectId, state: starterDoc });
+      }
+    }
+
+    redirect(
+      input.generationMode === "provider" && enteredStudio
+        ? `/graphic-designer/${projectId}?autostart=1`
+        : `/graphic-designer/${projectId}`,
+    );
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
     console.error("Graphic design draft validation failed", { error: error instanceof Error ? error.message : "unknown" });
@@ -81,7 +240,7 @@ async function managerProjectContext(projectId: string) {
 }
 
 export async function requestGraphicDesignPlan(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
   const { user, project } = await managerProjectContext(projectId);
   if (project.status !== "draft") projectMessage(projectId, "error", "This project is not ready for a new plan");
   if (!isSupabaseAdminConfigured()) {
@@ -97,7 +256,36 @@ export async function requestGraphicDesignPlan(formData: FormData) {
       revalidatePath(`/graphic-designer/${projectId}`);
       projectMessage(projectId, "notice", "The free built-in plan is ready. It uses Anga templates and browser export without provider charges.");
     }
-    if (!process.env.MU_API_KEY || !process.env.MU_API_BASE_URL) projectMessage(projectId, "error", "The optional AI provider is not configured. Choose the built-in free mode in a new project.");
+    if (isGeminiConfigured()) {
+      const plan = await createGeminiDesignPlan({
+        title: project.title,
+        deliverable: project.deliverable,
+        brief: project.brief,
+        copyText: project.copy_text,
+        schoolDnaSnapshot: project.school_dna_snapshot as SchoolDesignDNA,
+      });
+      const admin = createSupabaseAdminClient();
+      const { error: startError } = await admin.rpc("start_graphic_design_plan", {
+        target_project_id: projectId,
+        remote_session_id: `gemini-session-${projectId}`,
+        remote_job_id: `gemini-plan-${crypto.randomUUID()}`,
+        actor_user_id: user.id,
+      });
+      if (startError) throw startError;
+      const { error: proposeError } = await admin.rpc("propose_graphic_design_plan", {
+        target_project_id: projectId,
+        plan,
+        provider_name: "gemini",
+        model_name: "gemini-4-hydrogen",
+        actor_user_id: user.id,
+      });
+      if (proposeError) throw proposeError;
+      revalidatePath(`/graphic-designer/${projectId}`);
+      projectMessage(projectId, "notice", "Your Gemini creative plan is ready to review and approve.");
+    }
+    if (!process.env.MU_API_KEY || !process.env.MU_API_BASE_URL) {
+      projectMessage(projectId, "error", "GEMINI_API_KEY is not configured. Add it to .env.local or choose the built-in free mode in a new project.");
+    }
     const provider = createGraphicDesignProvider();
     const session = await provider.createSession({ name: project.title });
     const remote = await provider.proposePlan(session.id, { brief: project.brief, deliverable: project.deliverable, copyText: project.copy_text, schoolDnaSnapshot: project.school_dna_snapshot as Record<string, unknown> });
@@ -109,13 +297,16 @@ export async function requestGraphicDesignPlan(formData: FormData) {
     projectMessage(projectId, "notice", "The provider is preparing a plan. Check again shortly.");
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
+    if (error instanceof GeminiAgentError) {
+      projectMessage(projectId, "error", error.message);
+    }
     console.error("Graphic design planning failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
     projectMessage(projectId, "error", "Planning could not start. Check the server configuration and try again.");
   }
 }
 
 export async function refreshGraphicDesignPlan(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
   const { user, project } = await managerProjectContext(projectId);
   if (project.status !== "planning" || !project.provider_plan_job_id) projectMessage(projectId, "error", "No plan is currently being prepared");
   try {
@@ -152,29 +343,110 @@ async function startQueuedGraphicDesignJob(projectId: string, userId: string, re
 }
 
 export async function approveGraphicDesignPlan(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
   const { supabase, user, project } = await managerProjectContext(projectId);
   if (project.status !== "planned") projectMessage(projectId, "error", "This plan is not ready for approval");
-  if (project.plan_provider === "builtin") {
-    const { error } = await supabase.rpc("approve_builtin_graphic_design_project", { target_project_id: projectId });
-    if (error) projectMessage(projectId, "error", "The built-in design could not be approved");
-    revalidatePath(`/graphic-designer/${projectId}`);
-    projectMessage(projectId, "notice", "The built-in design is ready to edit and export without provider charges.");
-  }
-  if (!project.provider_plan_job_id) projectMessage(projectId, "error", "This provider plan is missing its job reference");
-  const { data: localJobId, error: jobError } = await supabase.rpc("approve_and_request_graphic_design_job", { target_project_id: projectId });
-  if (jobError || typeof localJobId !== "string") projectMessage(projectId, "error", "The generation job could not be created");
   try {
-    await startQueuedGraphicDesignJob(projectId, user.id, project.provider_plan_job_id, localJobId);
-    projectMessage(projectId, "notice", "Generation started. Refresh to see provider progress.");
+    if (project.plan_provider === "builtin") {
+      const { error } = await supabase.rpc("approve_builtin_graphic_design_project", { target_project_id: projectId });
+      if (error) projectMessage(projectId, "error", "The built-in design could not be approved");
+      revalidatePath(`/graphic-designer/${projectId}`);
+      projectMessage(projectId, "notice", "The built-in design is ready to edit and export without provider charges.");
+    }
+    if (project.plan_provider === "gemini") {
+      if (!isSupabaseAdminConfigured()) {
+        projectMessage(projectId, "error", "Server-side Supabase administration is not configured. Add SUPABASE_SERVICE_ROLE_KEY to .env.local and restart the server.");
+      }
+      const { data: localJobId, error: jobError } = await supabase.rpc("approve_and_request_graphic_design_job", { target_project_id: projectId });
+      if (jobError || typeof localJobId !== "string") projectMessage(projectId, "error", "The Gemini design workspace could not be initialized");
+      const { error: completeError } = await createSupabaseAdminClient().rpc("complete_graphic_design_job", {
+        target_job_id: localJobId,
+        result: { credits: 0, mode: "gemini_agent", provider: "gemini" },
+        actor_user_id: user.id,
+      });
+      if (completeError) projectMessage(projectId, "error", "The Gemini design project could not move to studio review");
+
+      const plan = (project.design_plan ?? null) as GeminiDesignPlan | null;
+      if (plan?.creativeDirection) {
+        const [{ data: schoolRow }, { data: uploadedRef }] = await Promise.all([
+          supabase
+            .from("schools")
+            .select("logo_url,contact_information,education_profile")
+            .eq("id", project.school_id)
+            .maybeSingle(),
+          supabase
+            .from("school_assets")
+            .select("id")
+            .eq("school_id", project.school_id)
+            .eq("purpose", "graphic_design_reference")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        const dna = project.school_dna_snapshot as SchoolDesignDNA;
+        const contactInfo = (schoolRow?.contact_information ?? null) as Record<string, unknown> | null;
+        const eduProfile = (schoolRow?.education_profile ?? null) as Record<string, unknown> | null;
+        const readStr = (obj: Record<string, unknown> | null, ...keys: string[]) => {
+          for (const key of keys) {
+            const value = obj?.[key];
+            if (typeof value === "string" && value.trim()) return value.trim();
+          }
+          return null;
+        };
+        const logoStoragePath = schoolRow?.logo_url || dna.logoStoragePath;
+        const logoUrl = logoStoragePath
+          ? (/^https?:\/\//i.test(logoStoragePath) ? logoStoragePath : `/api/schools/${project.school_id}/logo`)
+          : null;
+        const template = GRAPHIC_DESIGN_TEMPLATES.find((item) => item.id === project.deliverable) ?? GRAPHIC_DESIGN_TEMPLATES[0];
+        const initialDoc = createSchoolCanvasDocument({
+          schoolName: dna.schoolName,
+          title: plan.creativeDirection.headline || project.title,
+          copyText: [plan.creativeDirection.headline, plan.creativeDirection.subcopy, plan.creativeDirection.cta].filter(Boolean).join("\n"),
+          brief: plan.creativeDirection.subcopy || project.brief,
+          curriculum: readStr(eduProfile, "curriculum") ?? dna.education.curriculum,
+          ageGroups: readStr(eduProfile, "ageGroups") ?? dna.education.ageGroups,
+          facilities: readStr(eduProfile, "facilities") ?? dna.education.facilities,
+          extracurriculars: readStr(eduProfile, "extracurriculars") ?? dna.education.extracurriculars,
+          location: readStr(contactInfo, "location", "address", "campusLocation") ?? dna.claims.location,
+          contactPhone: readStr(contactInfo, "phone", "contactPhone", "telephone", "tel", "phoneNumber"),
+          contactEmail: readStr(contactInfo, "email", "contactEmail", "emailAddress"),
+          websiteUrl: readStr(contactInfo, "website", "websiteUrl", "url", "web"),
+          uniqueSellingPoints: readStr(eduProfile, "uniqueSellingPoints") ?? dna.claims.uniqueSellingPoints,
+          admissionsInformation: readStr(eduProfile, "admissionsInformation") ?? dna.claims.admissionsInformation,
+          primaryColour: dna.visualStyle.primaryColour,
+          secondaryColour: dna.visualStyle.secondaryColour,
+          typography: dna.visualStyle.typography,
+          logoUrl,
+          photoUrl: uploadedRef?.id ? `/api/graphic-designer/photos/${uploadedRef.id}` : null,
+          width: template.width,
+          height: template.height,
+          templateStyle: plan.creativeDirection.templateStyle,
+        });
+        await supabase.rpc("save_graphic_design_canvas", { target_project_id: projectId, state: initialDoc });
+      }
+      revalidatePath(`/graphic-designer/${projectId}`);
+      projectMessage(projectId, "notice", "Gemini creative plan approved. Chat with the Graphic Designer agent or refine layers on the canvas.");
+    }
+    if (!project.provider_plan_job_id) projectMessage(projectId, "error", "This provider plan is missing its job reference");
+    const { data: localJobId, error: jobError } = await supabase.rpc("approve_and_request_graphic_design_job", { target_project_id: projectId });
+    if (jobError || typeof localJobId !== "string") projectMessage(projectId, "error", "The generation job could not be created");
+    try {
+      await startQueuedGraphicDesignJob(projectId, user.id, project.provider_plan_job_id, localJobId);
+      projectMessage(projectId, "notice", "Generation started. Refresh to see provider progress.");
+    } catch (error) {
+      if (isNextRedirectError(error)) throw error;
+      console.error("Graphic design generation start failed", { projectId, error: error instanceof Error ? error.name : "unknown" });
+      projectMessage(projectId, "error", "The approval outcome is uncertain. Refresh generation status before trying another paid action.");
+    }
   } catch (error) {
-    console.error("Graphic design generation start failed", { projectId, error: error instanceof Error ? error.name : "unknown" });
-    projectMessage(projectId, "error", "The approval outcome is uncertain. Refresh generation status before trying another paid action.");
+    if (isNextRedirectError(error)) throw error;
+    console.error("Graphic design plan approval failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
+    projectMessage(projectId, "error", "The design plan could not be approved safely");
   }
 }
 
 export async function retryGraphicDesignJobStart(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
   const { supabase, user, project } = await managerProjectContext(projectId);
   const { data: job } = await supabase.from("graphic_design_jobs").select("id").eq("project_id", projectId).eq("status", "queued").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!job || !project.provider_plan_job_id) projectMessage(projectId, "error", "No queued generation job was found");
@@ -182,6 +454,7 @@ export async function retryGraphicDesignJobStart(formData: FormData) {
     await startQueuedGraphicDesignJob(projectId, user.id, project.provider_plan_job_id, job.id);
     projectMessage(projectId, "notice", "Generation started.");
   } catch (error) {
+    if (isNextRedirectError(error)) throw error;
     console.error("Graphic design retry failed", { projectId, error: error instanceof Error ? error.name : "unknown" });
     projectMessage(projectId, "error", "Generation still could not start");
   }
@@ -196,84 +469,27 @@ export async function saveGraphicDesignCanvas(projectIdInput: string, stateInput
   revalidatePath(`/graphic-designer/${projectId}`);
 }
 
-const referencePhotoExtensions: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
-
 export async function uploadGraphicCanvasPhoto(
   projectIdInput: string,
   formData: FormData,
 ): Promise<{ id: string; src: string; alt: string }> {
-  const projectId = projectIdSchema.parse(projectIdInput);
-  const { supabase, user, project } = await managerProjectContext(projectId);
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024) {
-    throw new Error("Upload a PNG, JPEG, or WebP photo under 5 MB");
-  }
-  const extension = referencePhotoExtensions[file.type];
-  if (!extension) {
-    throw new Error("Use a PNG, JPEG, or WebP image file");
-  }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const dimensions = imageDimensions(bytes, file.type);
-  const safeName = file.name.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || `campus-photo.${extension}`;
-  const label = safeName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "School photo";
-  const storagePath = `${project.school_id}/designs/references/${projectId}/${crypto.randomUUID()}.${extension}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from("school-assets")
-    .upload(storagePath, bytes, { contentType: file.type, upsert: false });
-  if (uploadError) {
-    throw new Error("The photo could not be uploaded");
-  }
-
-  const { data: schoolAsset, error: assetError } = await supabase
-    .from("school_assets")
-    .insert({
-      school_id: project.school_id,
-      storage_path: storagePath,
-      media_type: file.type,
-      purpose: "graphic_design_reference",
-      uploaded_by: user.id,
-      metadata: {
-        projectId,
-        originalName: safeName,
-        label,
-        bytes: bytes.byteLength,
-        width: dimensions.width,
-        height: dimensions.height,
-      },
-    })
-    .select("id")
-    .single();
-
-  if (assetError || !schoolAsset) {
-    await supabase.storage.from("school-assets").remove([storagePath]);
-    throw new Error("The photo record could not be saved");
-  }
-
-  revalidatePath(`/graphic-designer/${projectId}`);
-  return {
-    id: schoolAsset.id,
-    src: `/api/graphic-designer/photos/${schoolAsset.id}`,
-    alt: label,
-  };
+  const uploaded = await storeGraphicReferencePhoto(projectIdInput, formData);
+  revalidatePath(`/graphic-designer/${projectIdInput}`);
+  return uploaded;
 }
 
 export async function saveBuiltInGraphicExport(projectIdInput: string, formData: FormData) {
   const projectId = projectIdSchema.parse(projectIdInput);
   const { supabase, user, project } = await managerProjectContext(projectId);
-  if (project.plan_provider !== "builtin" || !["review", "completed"].includes(project.status)) throw new Error("This project is not ready for a built-in export");
+  if (!["builtin", "gemini"].includes(project.plan_provider ?? "") || !["review", "completed"].includes(project.status)) throw new Error("This project is not ready for a canvas export");
   const file = formData.get("file");
   if (!(file instanceof File) || file.type !== "image/png" || file.size < 1 || file.size > 5 * 1024 * 1024) throw new Error("The PNG export is invalid");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const dimensions = imageDimensions(bytes, file.type);
   const template = GRAPHIC_DESIGN_TEMPLATES.find((item) => item.id === project.deliverable);
   if (!template || dimensions.width !== template.width || dimensions.height !== template.height) throw new Error("The PNG dimensions do not match the selected template");
-  const { data: job } = await supabase.from("graphic_design_jobs").select("id").eq("project_id", projectId).eq("provider", "builtin").eq("status", "completed").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (!job) throw new Error("The built-in export job is missing");
+  const { data: job } = await supabase.from("graphic_design_jobs").select("id").eq("project_id", projectId).eq("status", "completed").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!job) throw new Error("The export job is missing");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   if (!isSupabaseAdminConfigured()) throw new Error("Server-side Supabase administration is not configured. Add SUPABASE_SERVICE_ROLE_KEY to .env.local to save PNG exports.");
   const admin = createSupabaseAdminClient();
@@ -307,13 +523,20 @@ export async function saveBuiltInGraphicExport(projectIdInput: string, formData:
 }
 
 export async function approveGraphicDesignAsset(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
-  const assetId = z.uuid().parse(formData.get("assetId"));
-  const { supabase } = await managerProjectContext(projectId);
-  const { error } = await supabase.rpc("approve_graphic_design_asset", { target_project_id: projectId, target_asset_id: assetId });
-  if (error) projectMessage(projectId, "error", "The selected graphic could not be approved");
-  revalidatePath(`/graphic-designer/${projectId}`);
-  projectMessage(projectId, "notice", "The graphic is approved and ready to download.");
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
+  const parsedAssetId = z.uuid().safeParse(formData.get("assetId"));
+  if (!parsedAssetId.success) projectMessage(projectId, "error", "The selected graphic asset is invalid");
+  try {
+    const { supabase } = await managerProjectContext(projectId);
+    const { error } = await supabase.rpc("approve_graphic_design_asset", { target_project_id: projectId, target_asset_id: parsedAssetId.data });
+    if (error) projectMessage(projectId, "error", "The selected graphic could not be approved");
+    revalidatePath(`/graphic-designer/${projectId}`);
+    projectMessage(projectId, "notice", "The graphic is approved and ready to download.");
+  } catch (error) {
+    if (isNextRedirectError(error)) throw error;
+    console.error("Graphic design asset approval failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
+    projectMessage(projectId, "error", "The selected graphic could not be approved safely");
+  }
 }
 
 async function importGraphicAsset(input: { url: string; label: string; sourceTool?: string | null }, project: Record<string, unknown>, jobId: string, userId: string, lineage: Record<string, unknown>) {
@@ -355,7 +578,7 @@ async function importGraphicAsset(input: { url: string; label: string; sourceToo
 }
 
 export async function refreshGraphicDesignGeneration(formData: FormData) {
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
+  const projectId = parseProjectIdOrFail(formData.get("projectId"));
   const { supabase, user, project } = await managerProjectContext(projectId);
   const { data: job } = await supabase.from("graphic_design_jobs").select("id,status,provider_job_id,request_payload").eq("project_id", projectId).in("status", ["queued", "running"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!job?.provider_job_id) projectMessage(projectId, "error", "No active provider job was found");

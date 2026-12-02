@@ -1,4 +1,19 @@
-const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+export type SupportedGraphicImageType = "image/png" | "image/jpeg" | "image/webp";
+
+const allowedTypes = new Set<string>(["image/png", "image/jpeg", "image/webp"]);
+
+export function detectImageMediaType(bytes: Uint8Array): SupportedGraphicImageType | null {
+  if (bytes.byteLength >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value)) {
+    return "image/png";
+  }
+  if (bytes.byteLength >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (bytes.byteLength >= 12 && text(bytes, 0, 4) === "RIFF" && text(bytes, 8, 4) === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
 
 export function validateGraphicAssetUrl(value: string, allowedHosts: string[]): URL {
   let url: URL;
@@ -12,20 +27,36 @@ export function validateGraphicAssetUrl(value: string, allowedHosts: string[]): 
 export function imageDimensions(bytes: Uint8Array, mediaType: string): { width: number; height: number } {
   if (!allowedTypes.has(mediaType) || bytes.byteLength < 24) throw new Error("Invalid graphic image");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (mediaType === "image/png" && bytes.slice(0, 8).every((value, index) => value === [137, 80, 78, 71, 13, 10, 26, 10][index])) {
+  if (mediaType === "image/png" && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value)) {
     return validDimensions(view.getUint32(16), view.getUint32(20));
   }
   if (mediaType === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let offset = 2;
-    while (offset + 8 < bytes.length) {
-      if (bytes[offset] !== 0xff) { offset += 1; continue; }
-      const marker = bytes[offset + 1];
-      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
-        return validDimensions(view.getUint16(offset + 7), view.getUint16(offset + 5));
+    while (offset < bytes.length) {
+      if (bytes[offset] !== 0xff) {
+        offset += 1;
+        continue;
       }
-      const length = view.getUint16(offset + 2);
-      if (length < 2) break;
-      offset += length + 2;
+      while (offset < bytes.length && bytes[offset] === 0xff) {
+        offset += 1;
+      }
+      if (offset >= bytes.length) break;
+      const marker = bytes[offset];
+      offset += 1;
+      if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+        continue;
+      }
+      if (marker === 0xd9 || marker === 0xda) {
+        break;
+      }
+      if (offset + 2 > bytes.length) break;
+      const length = view.getUint16(offset);
+      if (length < 2 || offset + length > bytes.length) break;
+      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+        if (length < 7 || offset + 7 > bytes.length) break;
+        return validDimensions(view.getUint16(offset + 5), view.getUint16(offset + 3));
+      }
+      offset += length;
     }
   }
   if (mediaType === "image/webp" && text(bytes, 0, 4) === "RIFF" && text(bytes, 8, 4) === "WEBP") {

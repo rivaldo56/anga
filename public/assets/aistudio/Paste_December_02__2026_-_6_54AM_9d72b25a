@@ -1,0 +1,1138 @@
+# SCHOOLMEDIA AI
+## Product Requirements Document (PRD)
+
+**Version:** 0.1  
+**Status:** Initial MVP specification  
+**Working product name:** SchoolMedia AI  
+**Product category:** AI-powered content intelligence and school marketing automation  
+**Initial market:** Kenya  
+**Primary users:** Internal marketing operators and school administrators
+
+---
+
+# 1. Product Vision
+
+Build an AI-powered content intelligence and creative production platform that helps schools maintain a consistent, engaging and professional digital presence without requiring an in-house marketing department.
+
+The platform discovers successful educational content formats, analyses why they perform well, transforms those insights into original creative concepts, generates marketing assets and manages the content approval and publishing process.
+
+The long-term ambition is to operate as an outsourced, AI-powered marketing department for educational institutions.
+
+**Core value proposition:**
+
+Schools focus on education. SchoolMedia AI handles their digital storytelling, visibility and marketing.
+
+# 2. Problem Statement
+
+Many schools have valuable stories, educational activities, facilities, achievements and learning experiences but lack the resources to communicate them effectively online.
+
+Common problems include:
+
+- Inconsistent social media publishing.
+- Limited marketing budgets.
+- Lack of professional graphic designers and video editors.
+- Teachers having insufficient time to create promotional content.
+- Difficulty producing engaging educational videos.
+- Poor visual consistency across social platforms.
+- Limited understanding of digital marketing trends.
+- Difficulty attracting and converting prospective parents.
+
+Meanwhile, successful educational creators and children's content publishers demonstrate that engaging educational content can attract significant attention.
+
+There is an opportunity to combine content intelligence, AI-assisted production and marketing automation into a managed service.
+
+# 3. Product Objectives
+
+The MVP must demonstrate that we can:
+
+1. Discover relevant educational and children's content.
+2. Analyse its creative characteristics and performance signals.
+3. Identify reusable creative patterns.
+4. Generate original content concepts from those patterns.
+5. Produce scripts, storyboards, graphics and short-form video assets.
+6. Maintain individual school brand identities.
+7. Manage content calendars and approvals.
+8. Prepare approved content for social media distribution.
+9. Measure content performance and improve future recommendations.
+
+## Success criteria
+
+For the initial internal pilot:
+
+- A user can register and manage multiple school profiles.
+- A user can save and analyse a content reference.
+- The AI can generate three original concepts from one analysis.
+- A user can turn a concept into a script and storyboard.
+- A user can generate or upload creative assets.
+- A user can assemble and preview a short video.
+- Every content item has a clear approval status.
+- A user can create and manage a publishing calendar.
+- Content and assets remain associated with the correct school.
+
+# 4. Target Users
+
+### Primary: Internal content operator
+
+The person running the agency.
+
+Needs:
+- Discover content opportunities.
+- Manage multiple clients.
+- Generate creative concepts.
+- Produce marketing assets.
+- Review and approve content.
+- Monitor publishing schedules.
+- Measure performance.
+
+### Secondary: School administrator
+
+The school's representative.
+
+Needs:
+- Manage school information and branding.
+- Review proposed content.
+- Request revisions.
+- Approve or reject content.
+- View publishing history.
+- Understand marketing performance.
+
+### Future: Content strategist
+
+An internal team member responsible for research and creative direction.
+
+# 5. Core Product Modules
+
+## Module A: Trend Intelligence Engine
+
+Purpose: Discover interesting and potentially viral educational content.
+
+Initial content categories:
+
+1. Did You Know?
+2. Once Upon a Time / Educational storytelling.
+3. Let's Build Something / STEM and DIY.
+4. Children's songs and nursery rhymes.
+5. Science experiments.
+6. History and geography.
+7. Language learning.
+8. Educational infographics.
+9. School marketing and admissions content.
+10. Parenting and early childhood education.
+
+### Functional requirements
+
+- Allow users to submit a video URL manually.
+- Store the source platform, creator, title, description and publication date where available.
+- Allow categorisation by topic, age group, content format and educational subject.
+- Retrieve public metadata using supported APIs where available.
+- Support manual research entries when platform APIs are unavailable.
+- Allow users to save interesting references.
+- Prevent duplicate references.
+
+Do not depend on unauthorised scraping or assume that TikTok, Instagram and YouTube offer unrestricted access to public engagement data.
+
+### Trend discovery
+
+The system should eventually support:
+
+- YouTube Data API.
+- Google Trends or another compliant trend data provider.
+- Approved TikTok integrations where available.
+- Approved Instagram integrations where available.
+- Manual URL submissions.
+- Curated research sources.
+
+Build source adapters so that additional providers can be integrated without rewriting the entire application.
+
+## Module B: Virality Analysis Agent
+
+Purpose: Understand why a particular piece of content might be successful.
+
+For every analysed reference, generate a structured report.
+
+Required analysis fields:
+
+| Field | Description |
+|---|---|
+| Hook | What attracts attention in the opening |
+| Audience | Intended viewer demographic |
+| Content type | Storytelling, educational, entertainment, etc. |
+| Topic | Main educational subject |
+| Format | Animation, infographic, talking head, etc. |
+| Narrative | How the content develops |
+| Visual style | Colours, transitions, characters and imagery |
+| Audio | Narration, music and sound effects |
+| Duration | Video length |
+| Emotional triggers | Curiosity, surprise, humour, inspiration |
+| Educational value | What the viewer learns |
+| Engagement signals | Views, likes, comments, shares where available |
+| Reusable patterns | Creative mechanics worth learning from |
+| Risks | Accuracy, copyright, age suitability |
+
+### Virality scoring
+
+Create an internal creative opportunity score from 0 to 100.
+
+Suggested weighted dimensions:
+
+- Hook strength: 20%.
+- Audience relevance: 15%.
+- Storytelling: 15%.
+- Visual appeal: 15%.
+- Educational value: 15%.
+- Repeatability: 10%.
+- Adaptability to school marketing: 10%.
+
+This is an internal heuristic, not a prediction of actual views.
+
+Never equate high view counts with proven virality. Consider publication age, creator audience size and available engagement metrics.
+
+The report must distinguish observed evidence from AI-generated interpretations.
+
+## Module C: Creative Strategy Agent
+
+Purpose: Transform analysis into original content opportunities.
+
+The agent receives:
+- Source analysis.
+- Selected school profile.
+- Target audience.
+- Content category.
+- Educational objective.
+- Platform.
+- Desired content format.
+
+It produces three original creative concepts.
+
+Each concept must contain:
+
+1. Title.
+2. Concept description.
+3. Target audience.
+4. Creative hook.
+5. Learning objective.
+6. Narrative structure.
+7. Visual direction.
+8. Suggested duration.
+9. School branding opportunity.
+10. Call to action.
+11. Production complexity.
+
+Example:
+
+**Source inspiration:** An animated video explaining why volcanoes erupt.
+
+**Original concepts:**
+- What happens when baking soda meets vinegar?
+- How does rain form?
+- Can you build a bridge using only paper?
+
+The system must learn from creative patterns without copying scripts, characters, music, artwork or distinctive protected elements.
+
+## Module D: School Brand DNA
+
+Purpose: Ensure every generated asset reflects the identity of its respective school.
+
+Each school profile should contain:
+
+- School name.
+- Logo.
+- Brand colours.
+- Typography preferences.
+- Location.
+- Contact information.
+- Website and social media links.
+- Curriculum.
+- Educational philosophy.
+- Classes and age groups.
+- Facilities.
+- Extracurricular activities.
+- Unique selling propositions.
+- Admissions information.
+- Preferred communication tone.
+- Target parent demographic.
+- Content preferences.
+
+Allow users to upload brand assets.
+
+All generated content must reference the selected school's profile.
+
+The system must support multiple schools without mixing their data, assets or branding.
+
+## Module E: AI Content Production Studio
+
+Purpose: Convert approved creative concepts into publishable marketing assets.
+
+### Content types
+
+**1. Short-form videos**
+- Vertical 9:16 format.
+- Suggested duration: 15 to 60 seconds.
+- Script generation.
+- Scene breakdown.
+- Storyboard generation.
+- AI voiceover.
+- Generated illustrations.
+- Animation and transitions.
+- Captions and subtitles.
+- Background audio.
+- School-branded end screen.
+
+**2. Educational infographics**
+- Square and portrait formats.
+- Educational facts.
+- Illustrated explanations.
+- School branding.
+- Social media captions.
+
+**3. Storytelling**
+- Short educational stories.
+- Original recurring characters.
+- Scene-by-scene illustrations.
+- Narration.
+- Optional animation.
+
+**4. Promotional content**
+- School announcements.
+- Admissions campaigns.
+- Teacher introductions.
+- Facility highlights.
+- School event promotions.
+- Student achievement graphics.
+
+### Production architecture
+
+Use a provider-independent architecture.
+
+Potential integrations:
+- Image generation APIs.
+- Video generation APIs.
+- Text-to-speech APIs.
+- LLM APIs.
+- FFmpeg for video assembly.
+- Object storage for generated assets.
+
+Do not hardcode a single AI provider into the core application.
+
+Keep API keys server-side.
+
+For the MVP, support both AI-generated assets and manual asset uploads.
+
+Do not attempt to build a proprietary video generation model.
+
+## Module F: Content Calendar
+
+Purpose: Organise and manage the content production pipeline.
+
+Every content item should have:
+
+- School.
+- Campaign.
+- Content category.
+- Platform.
+- Caption.
+- Media assets.
+- Proposed publishing date.
+- Status.
+- Assigned operator.
+- Approval history.
+
+Required statuses:
+
+`IDEA → RESEARCHED → SCRIPTED → IN_PRODUCTION → REVIEW → APPROVED → SCHEDULED → PUBLISHED`
+
+Additional states:
+- REJECTED.
+- REVISION_REQUIRED.
+- FAILED.
+
+Users should be able to:
+- View calendar and list layouts.
+- Filter by school.
+- Filter by status.
+- Create content manually.
+- Generate content from an analysed trend.
+- Edit captions.
+- Preview media.
+- Submit for approval.
+
+## Module G: Approval Workflow
+
+A human must approve content before publication.
+
+School administrators should be able to:
+
+- Preview content.
+- Approve content.
+- Reject content.
+- Request revisions.
+- Add comments.
+
+Maintain an audit trail of approvals and revisions.
+
+The MVP should not publish unapproved content.
+
+## Module H: Distribution
+
+Future publishing integrations:
+
+- Facebook Pages.
+- Instagram Business.
+- TikTok.
+- YouTube.
+- LinkedIn where relevant.
+
+For MVP:
+- Generate platform-specific captions.
+- Generate platform-specific asset sizes.
+- Export approved content.
+- Maintain a publishing queue.
+- Allow operators to mark manually published content as published.
+
+Build publishing adapters for future official API integrations.
+
+## Module I: Analytics
+
+Track available performance information:
+
+- Views.
+- Likes.
+- Comments.
+- Shares.
+- Saves.
+- Watch time.
+- Completion rate.
+- Engagement rate.
+- Profile visits.
+- Website clicks.
+- Parent inquiries.
+- Admissions leads.
+
+Distinguish metrics that are retrieved automatically from metrics entered manually.
+
+Future objective: identify which creative formats generate the greatest engagement and which campaigns generate actual school inquiries.
+
+# 6. Application Interface
+
+The MVP should have a clean, professional dashboard.
+
+### Main navigation
+
+1. Overview.
+2. Trend Radar.
+3. Research Library.
+4. Creative Studio.
+5. Content Calendar.
+6. Schools.
+7. Campaigns.
+8. Analytics.
+9. Settings.
+
+### Dashboard
+
+Display:
+
+- Number of active schools.
+- Trends discovered.
+- Content ideas generated.
+- Content currently in production.
+- Items awaiting approval.
+- Scheduled content.
+- Published content.
+- Recent activity.
+
+### Trend Radar
+
+Display researched content in a searchable collection.
+
+Each item should show:
+- Thumbnail.
+- Title.
+- Platform.
+- Category.
+- Publication date.
+- Available engagement metrics.
+- Analysis status.
+- Opportunity score.
+
+### Creative Studio
+
+A guided workflow:
+
+1. Select a school.
+2. Select a trend or create a manual idea.
+3. Select a content category.
+4. Generate creative concepts.
+5. Select a concept.
+6. Generate script.
+7. Generate storyboard.
+8. Produce assets.
+9. Preview and edit.
+10. Submit for approval.
+
+Avoid unnecessary screens and complicated navigation.
+
+# 7. Recommended Technical Architecture
+
+The MVP should prioritise maintainability, modularity and low operational costs.
+
+| Layer | Recommended technology |
+|---|---|
+| Frontend | Next.js + TypeScript |
+| UI | Tailwind CSS + reusable components |
+| Backend | Next.js server-side APIs |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| Storage | Supabase Storage |
+| Workflow automation | n8n |
+| AI orchestration | Provider-independent service layer |
+| Video processing | FFmpeg |
+| Hosting | Vercel |
+| Scheduled jobs | n8n initially |
+
+### Architectural principles
+
+- Modular architecture.
+- Separation of business logic and provider integrations.
+- Database-backed workflow states.
+- Server-side API credentials.
+- Retry handling for external AI services.
+- Logging and error reporting.
+- Multi-school data isolation.
+- Reusable prompt templates.
+- No unnecessary microservices.
+- No premature abstraction.
+
+The application should be usable independently of n8n. n8n should orchestrate background workflows, not become the only place where business logic exists.
+
+# 8. Initial Database Structure
+
+Suggested entities:
+
+**schools**
+- id
+- name
+- slug
+- description
+- logo_url
+- brand_profile
+- contact_information
+- social_links
+- status
+- created_at
+
+**users**
+- id
+- email
+- full_name
+- role
+
+**school_members**
+- id
+- school_id
+- user_id
+- role
+
+**trend_references**
+- id
+- title
+- source_url
+- platform
+- thumbnail_url
+- category
+- metadata
+- submitted_by
+- created_at
+
+**trend_analyses**
+- id
+- trend_reference_id
+- analysis_json
+- opportunity_score
+- model
+- created_at
+
+**content_ideas**
+- id
+- school_id
+- trend_analysis_id
+- title
+- description
+- concept_json
+- status
+- created_at
+
+**content_scripts**
+- id
+- content_idea_id
+- script
+- storyboard_json
+- duration
+- created_at
+
+**media_assets**
+- id
+- school_id
+- content_idea_id
+- asset_type
+- storage_url
+- metadata
+- created_at
+
+**campaigns**
+- id
+- school_id
+- name
+- objective
+- start_date
+- end_date
+- status
+
+**content_items**
+- id
+- school_id
+- campaign_id
+- content_idea_id
+- caption
+- platform
+- scheduled_at
+- published_at
+- status
+
+**approvals**
+- id
+- content_item_id
+- reviewer_id
+- decision
+- comments
+- created_at
+
+**content_metrics**
+- id
+- content_item_id
+- views
+- likes
+- comments
+- shares
+- saves
+- inquiries
+- recorded_at
+
+This is an initial logical schema. Inspect relationships and normalisation before implementing migrations. Add indexes, foreign keys, constraints and Supabase Row Level Security policies.
+
+# 9. Security and Compliance
+
+Non-negotiable requirements:
+
+- Strict school-level data isolation.
+- Supabase RLS policies.
+- Role-based permissions.
+- Secure file storage.
+- No exposed API keys.
+- Human approval before publishing.
+- Copyright-aware generation.
+- No unauthorised scraping.
+- No use of identifiable children's images or personal information without appropriate permissions.
+- Age-appropriate content generation.
+- Fact-checking for educational claims.
+- Audit logs for important actions.
+
+Consider applicable Kenyan data protection requirements, including the Data Protection Act, and relevant children's privacy requirements.
+
+# 10. MVP Scope and Priorities
+
+### P0: Must work
+
+- Authentication.
+- School management.
+- School Brand DNA.
+- Manual trend submission.
+- Trend analysis.
+- Three original concept generation.
+- Script generation.
+- Storyboard generation.
+- Asset uploads and AI image generation integration.
+- Content library.
+- Content calendar.
+- Approval workflow.
+- Basic dashboard.
+
+### P1: Build after P0
+
+- Automated YouTube trend discovery.
+- Video assembly using FFmpeg.
+- AI narration.
+- Automated captions.
+- Platform-specific content formatting.
+- Basic performance analytics.
+- n8n orchestration.
+
+### P2: Future
+
+- TikTok and Instagram discovery integrations.
+- Automated social publishing.
+- Advanced video generation.
+- School-facing client portal.
+- Billing and subscription management.
+- Multiple agency operators.
+- Advanced attribution and admissions analytics.
+- Automated campaign optimisation.
+
+# 11. MVP Acceptance Test
+
+A successful MVP must demonstrate this complete scenario:
+
+1. An operator logs in.
+2. Creates a fictional school called Greenfield Academy.
+3. Adds its logo, colours, brand personality and target audience.
+4. Submits a YouTube educational video URL.
+5. Runs an AI analysis.
+6. Receives a structured virality analysis report.
+7. Generates three original content concepts.
+8. Selects one concept.
+9. Generates its script and storyboard.
+10. Generates or uploads the required media assets.
+11. Creates a finished short-form video or an exportable production package.
+12. Creates a social media caption.
+13. Adds the content to the school's calendar.
+14. Submits it for approval.
+15. Approves it using an authorised account.
+16. Marks it as published.
+17. Records its performance metrics.
+
+The complete journey must be demonstrable without manually editing the database.
+
+# 12. Development Strategy
+
+Build in small, independently testable phases.
+
+**Phase 1: Foundation**
+- Repository inspection.
+- Architecture.
+- Authentication.
+- Database.
+- School management.
+- Dashboard.
+
+**Phase 2: Intelligence**
+- Trend reference library.
+- Analysis pipeline.
+- Structured AI outputs.
+- Creative concept generation.
+
+**Phase 3: Production**
+- Scripts.
+- Storyboards.
+- Image generation.
+- Asset management.
+- Video assembly.
+
+**Phase 4: Operations**
+- Content calendar.
+- Approval workflows.
+- Publishing queue.
+- Basic analytics.
+
+**Phase 5: Automation**
+- n8n workflows.
+- Scheduled research.
+- Automated discovery.
+- Notifications.
+- Reporting.
+
+Each phase must have working functionality and tests before moving forward.
+
+# 13. Product Philosophy
+
+SchoolMedia AI is not another generic AI content generator.
+
+It is a content intelligence and marketing operations system.
+
+The competitive advantage should come from:
+
+1. Understanding what makes educational content engaging.
+2. Converting insights into original creative ideas.
+3. Maintaining consistent school identities.
+4. Making content production repeatable.
+5. Measuring marketing outcomes.
+6. Reducing the cost of running a professional marketing operation.
+
+**Build the operating system for an AI-powered school marketing agency, not a collection of disconnected AI tools.**
+
+---
+
+# CODEX IMPLEMENTATION INSTRUCTIONS
+
+Use this PRD as the product source of truth.
+
+Before writing code:
+
+1. Inspect the existing repository, its framework, dependencies, architecture and conventions.
+2. Identify existing functionality that can be reused.
+3. Inspect existing database migrations and authentication implementation if present.
+4. Identify architectural risks and missing dependencies.
+5. Produce a concise implementation plan with phases and acceptance criteria.
+
+Do not blindly scaffold a new application if an existing project already exists.
+
+### Engineering rules
+
+- Implement functional features, not static mockups.
+- Use modular, maintainable code.
+- Keep integrations replaceable.
+- Validate inputs and AI-generated structured outputs.
+- Implement proper loading, error and empty states.
+- Add tests for important business logic.
+- Use migrations for database changes.
+- Never expose secrets in client-side code.
+- Do not fake successful API integrations.
+- Clearly identify features that require external API credentials.
+- Never silently substitute mock data for real production functionality.
+- Do not build all P0, P1 and P2 features simultaneously.
+
+### Working method
+
+Start with Phase 1.
+
+After repository inspection, present:
+- Existing architecture.
+- Proposed architecture.
+- Implementation plan.
+- Required environment variables.
+- Database changes.
+- Dependencies.
+- Potential blockers.
+
+Then implement Phase 1 and verify it.
+
+Proceed phase by phase, preserving working functionality.
+
+**Definition of done:** Every implemented feature must work through the application interface, persist correctly where applicable, handle errors and have appropriate tests.
+
+Do not claim completion based on a successful build alone.
+
+The PRD is the source of truth. If a technical limitation requires a change, document the trade-off rather than silently changing the product scope.
+
+---
+
+# CLAUDE RESEARCH PROMPT
+## Reddit Market Validation: Is SchoolMedia AI Worth Building?
+
+You are acting as a senior startup market researcher, product strategist and sceptical venture analyst.
+
+I am evaluating a startup concept called SchoolMedia AI.
+
+I want you to conduct deep research across Reddit to determine whether this is a real, painful, monetisable problem or simply an interesting automation idea.
+
+Do not validate my assumptions just because I presented them.
+
+I want evidence, contradictions, competing solutions and uncomfortable findings.
+
+## 1. The startup concept
+
+SchoolMedia AI is an AI-powered creative marketing agency for schools.
+
+The concept combines:
+
+- Educational content trend discovery.
+- Analysis of successful children's and educational videos.
+- AI-generated original educational content.
+- Animated videos and short-form content.
+- Infographics and educational graphics.
+- School-specific branding.
+- Social media content calendars.
+- Automated publishing workflows.
+- Marketing performance analytics.
+
+The initial market is schools in Kenya, with the potential to expand internationally.
+
+The business model would initially be a managed service where schools pay a monthly fee for consistent content production and social media marketing.
+
+Potential monthly pricing hypotheses:
+
+- Starter: KSh 8,000.
+- Growth: KSh 15,000.
+- Premium: KSh 25,000.
+
+These are assumptions to investigate, not established prices.
+
+## 2. Research objective
+
+Answer this central question:
+
+**Do schools genuinely struggle with consistent, professional and engaging digital marketing, and would they pay an external AI-powered agency to solve it?**
+
+I want you to investigate the problem from multiple perspectives.
+
+## 3. Reddit communities to investigate
+
+Search broadly across relevant communities, including:
+
+- r/Teachers
+- r/teaching
+- r/education
+- r/educationtechnology
+- r/school
+- r/Principals
+- r/smallbusiness
+- r/marketing
+- r/socialmedia
+- r/Entrepreneur
+- r/EntrepreneurRideAlong
+- r/TeachersInTransition
+- r/Parenting
+- r/Daycare
+- r/ECEProfessionals
+
+Also identify other relevant subreddits you discover.
+
+Do not assume that every subreddit has useful evidence. Report communities where you find meaningful discussions.
+
+## 4. Research questions
+
+### A. Problem validation
+
+Find discussions where:
+
+- School administrators complain about marketing workload.
+- Teachers are expected to create promotional content.
+- Schools struggle with social media consistency.
+- Schools lack marketing budgets or personnel.
+- Schools struggle to attract students.
+- School owners discuss student enrolment and competition.
+- Administrators discuss hiring marketing agencies.
+- Schools struggle to create videos, graphics or promotional materials.
+
+For each relevant discussion, capture:
+
+- Reddit post URL.
+- Subreddit.
+- Date.
+- Original problem.
+- Who experienced it.
+- How painful the problem appears.
+- Any evidence of money or time being spent to solve it.
+
+### B. Existing alternatives
+
+Investigate how schools currently solve this problem.
+
+Look for discussions about:
+
+- Hiring freelance social media managers.
+- Hiring marketing agencies.
+- Employing internal marketing personnel.
+- Using Canva.
+- Using AI content generation.
+- Using scheduling tools.
+- Outsourcing video editing.
+- Hiring photographers and videographers.
+- Using school management platforms with marketing features.
+
+Find complaints about existing solutions.
+
+What do users dislike?
+
+Are they too expensive, complicated, unreliable or ineffective?
+
+### C. Willingness to pay
+
+This is particularly important.
+
+Search for discussions mentioning:
+
+- Marketing agency budgets.
+- Social media manager salaries.
+- Freelance design costs.
+- Video production costs.
+- School marketing expenditure.
+- Advertising expenditure.
+- Monthly content management retainers.
+
+Determine whether schools already spend money to solve this problem.
+
+Separate actual spending evidence from hypothetical willingness to pay.
+
+### D. Content trends and educational entertainment
+
+Investigate discussions about:
+
+- Educational YouTube channels.
+- Children's animated videos.
+- Nursery rhyme content.
+- Educational storytelling.
+- Did You Know videos.
+- STEM and DIY videos.
+- Short-form educational content.
+- AI-generated children's videos.
+
+Find what parents, educators and creators consider good or bad educational content.
+
+Investigate complaints about repetitive AI-generated content, low-quality educational videos and oversaturated formats.
+
+Determine whether a trend intelligence engine could provide meaningful differentiation.
+
+### E. Parent perspective
+
+Investigate what parents consider when choosing schools.
+
+Look for discussions about:
+
+- School reputation.
+- School websites.
+- Social media presence.
+- School photographs and videos.
+- Teacher visibility.
+- School facilities.
+- Student achievements.
+- Reviews and testimonials.
+- Admissions information.
+
+Determine whether social media actually influences school selection or whether other factors dominate.
+
+### F. Competition
+
+Identify products and companies already addressing parts of this problem.
+
+Investigate:
+
+- School marketing agencies.
+- AI social media management tools.
+- AI video generators.
+- Education marketing platforms.
+- School website builders.
+- Social media automation platforms.
+
+Identify direct and indirect competitors.
+
+Explain what they do well, what they fail to solve and where an opportunity might exist.
+
+## 5. Geographic analysis
+
+Separate the research into three markets:
+
+**Market 1: Kenya and East Africa**
+
+Look for discussions from school owners, teachers, parents and education entrepreneurs in Kenya and neighbouring countries.
+
+Investigate local market realities:
+
+- School marketing budgets.
+- Private school competition.
+- Digital literacy.
+- Social media adoption.
+- Mobile-first content consumption.
+- Local purchasing power.
+
+Reddit may have limited Kenyan evidence. Do not manufacture local conclusions from American discussions.
+
+**Market 2: United States, United Kingdom, Canada and Australia**
+
+Use these markets to understand established school marketing practices, existing spending and mature competitors.
+
+**Market 3: Global educational content creators**
+
+Investigate the wider educational entertainment economy and the opportunities for AI-assisted production.
+
+## 6. Evidence requirements
+
+This is not a brainstorming assignment.
+
+I want actual evidence.
+
+For every important finding:
+
+- Include a direct Reddit URL.
+- Include the subreddit.
+- Include the post date.
+- Include a short relevant quotation when available.
+- Explain what the discussion demonstrates.
+- Distinguish personal opinions from repeated patterns.
+
+Prioritise original discussions over generic articles summarising Reddit.
+
+Do not invent quotations, post statistics, engagement figures or market sizes.
+
+Do not interpret one person's complaint as proof of a widespread problem.
+
+Look for repeated patterns across independent users and communities.
+
+Explicitly identify discussions that contradict the startup hypothesis.
+
+## 7. Research scoring framework
+
+Score each area from 1 to 10.
+
+| Dimension | What to evaluate |
+|---|---|
+| Problem severity | How painful is the problem? |
+| Frequency | How often does it occur? |
+| Existing expenditure | Are people spending money already? |
+| Willingness to pay | Is there evidence of payment intent? |
+| Competition | Is the market underserved? |
+| AI advantage | Can AI materially reduce delivery costs? |
+| Differentiation | Can we build a defensible advantage? |
+| Retention potential | Would customers need the service continuously? |
+| Kenyan opportunity | Is there evidence of a local market? |
+| Scalability | Can delivery scale across many schools? |
+
+Provide evidence-based explanations for each score.
+
+## 8. Critical questions
+
+I particularly want you to challenge these assumptions:
+
+1. Do schools actually need educational viral content, or do they primarily need trust-building and admissions content?
+2. Are school administrators willing to pay KSh 8,000 to KSh 25,000 monthly?
+3. Would a school prefer an agency, an employee or a self-service tool?
+4. Can AI-generated videos achieve sufficient quality for a professional school brand?
+5. Is educational content discovery genuinely valuable, or is it an unnecessary feature?
+6. Is there a meaningful difference between this idea and an ordinary AI social media agency?
+7. Are schools the best initial customers, or should we target tutors, daycare centres, children's learning centres or educational publishers first?
+8. Would parents trust AI-generated school content?
+9. What prevents competitors from copying this business?
+10. What would make a school cancel after three months?
+
+## 9. Deliverables
+
+Produce a comprehensive research report with these sections:
+
+1. Executive summary.
+2. The problem and evidence of its existence.
+3. Strongest Reddit discussions and quotations.
+4. Common complaints and unmet needs.
+5. Existing solutions and competitors.
+6. Evidence of existing spending.
+7. Parent and educator perspectives.
+8. Educational content trends.
+9. Geographic market comparison.
+10. Pricing and willingness-to-pay analysis.
+11. Competitive differentiation.
+12. Major risks and reasons the business might fail.
+13. Recommended initial customer segment.
+14. Recommended MVP features.
+15. Features we should NOT build yet.
+16. Five hypotheses to validate through real customer interviews.
+17. A recommended 30-day market validation experiment.
+
+## 10. Final verdict
+
+Conclude with one of these recommendations:
+
+- BUILD: Strong evidence of a meaningful and monetisable problem.
+- VALIDATE FURTHER: Promising opportunity but insufficient evidence.
+- PIVOT: There is a problem, but a different customer or solution is more attractive.
+- DO NOT BUILD: Insufficient demand or an unattractive business model.
+
+Give your reasoning.
+
+I want a founder-level assessment, not motivational startup advice.
+
+If evidence is weak, say so.
+
+If the strongest opportunity is different from the original idea, explain it.
+
+**The ultimate objective is to avoid spending months building something that nobody wants to buy.**
+
+Provide a source appendix with the Reddit URLs and other sources used.
+

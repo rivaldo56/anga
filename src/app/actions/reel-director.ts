@@ -63,34 +63,50 @@ async function runUntilGate(ownerId: string, projectId: string) {
 
 export async function runReelPipeline(formData: FormData) {
   const user = await requireUser();
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
-  await runUntilGate(user.id, projectId);
-  revalidatePath(`/reel-director/${projectId}`);
-  redirect(`/reel-director/${projectId}`);
+  const parsedProjectId = projectIdSchema.safeParse(formData.get("projectId"));
+  if (!parsedProjectId.success) redirect("/reel-director?error=Invalid+project+reference");
+  const projectId = parsedProjectId.data;
+  try {
+    await runUntilGate(user.id, projectId);
+    revalidatePath(`/reel-director/${projectId}`);
+    redirect(`/reel-director/${projectId}`);
+  } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    console.error("Reel pipeline run failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
+    redirect(`/reel-director/${projectId}?error=${encodeURIComponent(error instanceof Error ? error.message : "The pipeline could not advance")}`);
+  }
 }
 
 export async function approveAndRunReelPipeline(formData: FormData) {
   const user = await requireUser();
-  const projectId = projectIdSchema.parse(formData.get("projectId"));
-  const projects = new ManifestProjectStore();
-  await projects.withLock(user.id, projectId, async () => {
-    const current = await projects.get(user.id, projectId);
-    if (!current) throw new Error("Project not found");
-    const approved = approveStage(current, "user_approval");
-    const storyboardChecksums = approved.assets
-      .filter((asset) => asset.type === "storyboard")
-      .map((asset) => asset.checksum)
-      .filter((checksum): checksum is string => Boolean(checksum));
-    await projects.save(productionManifestSchema.parse({
-      ...approved,
-      approvalRecords: [...approved.approvalRecords, {
-        id: crypto.randomUUID(), stage: "user_approval", decision: "approved",
-        actorId: user.id, decidedAt: new Date().toISOString(),
-        note: "Storyboard approved in Reel Director", artifactChecksums: storyboardChecksums,
-      }],
-    }));
-  });
-  await runUntilGate(user.id, projectId);
-  revalidatePath(`/reel-director/${projectId}`);
-  redirect(`/reel-director/${projectId}`);
+  const parsedProjectId = projectIdSchema.safeParse(formData.get("projectId"));
+  if (!parsedProjectId.success) redirect("/reel-director?error=Invalid+project+reference");
+  const projectId = parsedProjectId.data;
+  try {
+    const projects = new ManifestProjectStore();
+    await projects.withLock(user.id, projectId, async () => {
+      const current = await projects.get(user.id, projectId);
+      if (!current) throw new Error("Project not found");
+      const approved = approveStage(current, "user_approval");
+      const storyboardChecksums = approved.assets
+        .filter((asset) => asset.type === "storyboard")
+        .map((asset) => asset.checksum)
+        .filter((checksum): checksum is string => Boolean(checksum));
+      await projects.save(productionManifestSchema.parse({
+        ...approved,
+        approvalRecords: [...approved.approvalRecords, {
+          id: crypto.randomUUID(), stage: "user_approval", decision: "approved",
+          actorId: user.id, decidedAt: new Date().toISOString(),
+          note: "Storyboard approved in Reel Director", artifactChecksums: storyboardChecksums,
+        }],
+      }));
+    });
+    await runUntilGate(user.id, projectId);
+    revalidatePath(`/reel-director/${projectId}`);
+    redirect(`/reel-director/${projectId}`);
+  } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    console.error("Reel approval failed", { projectId, error: error instanceof Error ? error.message : "unknown" });
+    redirect(`/reel-director/${projectId}?error=${encodeURIComponent(error instanceof Error ? error.message : "The storyboard could not be approved")}`);
+  }
 }

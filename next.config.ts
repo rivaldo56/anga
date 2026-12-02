@@ -6,12 +6,15 @@ const PLACEHOLDERS = new Set([
   "https://your-project.supabase.co",
   "your-publishable-key",
   "server-only-service-role-key",
+  "MY_GEMINI_API_KEY",
+  "YOUR_GEMINI_API_KEY",
 ]);
 
 for (const key of [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
   "SUPABASE_SERVICE_ROLE_KEY",
+  "GEMINI_API_KEY",
 ]) {
   if (process.env[key] && PLACEHOLDERS.has(process.env[key] as string)) {
     delete process.env[key];
@@ -40,7 +43,13 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
   },
-  experimental: { typedEnv: true, serverActions: { bodySizeLimit: "6mb" } },
+  experimental: {
+    typedEnv: true,
+    serverActions: {
+      bodySizeLimit: "6mb",
+      allowedOrigins: ["*.us-east1.run.app", "*.run.app", "localhost:3000"],
+    },
+  },
   async headers() {
     return [{ source: "/(.*)", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },

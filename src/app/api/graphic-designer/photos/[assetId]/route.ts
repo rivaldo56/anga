@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseAdminConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -26,7 +28,12 @@ export async function GET(_request: Request, context: { params: Promise<{ assetI
     return new Response("Photo not found", { status: 404 });
   }
 
-  const { data: blob, error } = await supabase.storage.from("school-assets").download(asset.storage_path);
+  let { data: blob, error } = await supabase.storage.from("school-assets").download(asset.storage_path);
+  if ((error || !blob) && isSupabaseAdminConfigured()) {
+    const adminDownload = await createSupabaseAdminClient().storage.from("school-assets").download(asset.storage_path);
+    blob = adminDownload.data;
+    error = adminDownload.error;
+  }
   if (error || !blob) return new Response("Photo not found", { status: 404 });
 
   const bytes = new Uint8Array(await blob.arrayBuffer());
